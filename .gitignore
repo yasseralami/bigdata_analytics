@@ -1,0 +1,16 @@
+# Données téléchargées ou produites (REES46 : redistribution non autorisée à ce jour)
+rees46-data/
+*.csv.gz
+*.parquet
+
+# Journaux d'essais et d'exécution
+*.log
+
+# Python
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+
+# Secrets
+.env
+*.p8
