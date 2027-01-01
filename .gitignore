@@ -2,6 +2,9 @@
 rees46-data/
 *.csv.gz
 *.parquet
+# Lab 2 : données M5 téléchargées, prévisions et fichiers produits
+lab2/donnees/
+
 # Lab 3 : données préparées, listes, modèles ALS et environnement Python du conteneur Spark
 lab3/donnees/
 
