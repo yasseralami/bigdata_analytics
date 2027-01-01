@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 1 — Choix du moteur, calcul approché et prédiction d'achat | ENSIAS 2026-2027</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1E2761;--navy-dark:#141c4a;--gold:#E8B84B;--bg:#f4f6ff;--card:#fff;--border:#dde3f5;--text:#1a2040;--muted:#64748b;--hint:#94a3b8;--success-bg:#ecfdf5;--success-text:#065f46;--success-border:#6ee7b7;--danger-bg:#fef2f2;--danger-text:#991b1b;--danger-border:#fca5a5;--info-bg:#eff6ff;--info-text:#1e40af;--info-border:#93c5fd;--warn-bg:#fffbeb;--warn-text:#92400e;--warn-border:#fcd34d;--code-bg:#0f172a;--teal:#0f766e;--teal-bg:#e6f6f4}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6}
+a{color:var(--info-text)}
+.site-header{background:var(--navy);position:sticky;top:0;z-index:100;border-bottom:2px solid var(--gold)}
+.header-inner{max-width:900px;margin:0 auto;padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:54px}
+.header-left{display:flex;align-items:center;gap:10px}
+.header-logo{width:30px;height:30px;background:var(--gold);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:14px;color:var(--navy)}
+.header-title{font-size:13px;font-weight:600;color:#fff}
+.header-sub{font-size:10px;color:rgba(255,255,255,.55);margin-top:1px}
+.header-badge{font-size:10px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--gold);color:var(--navy)}
+.container{max-width:900px;margin:0 auto;padding:2rem 1.5rem 5rem}
+.lab-hero{background:linear-gradient(135deg,var(--navy) 0%,#1a3068 100%);border-radius:16px;padding:1.75rem;margin-bottom:1.25rem;position:relative;overflow:hidden}
+.lab-hero::after{content:'1';position:absolute;right:1.5rem;top:50%;transform:translateY(-50%);font-family:'DM Serif Display',serif;font-size:120px;color:rgba(255,255,255,.05);line-height:1;pointer-events:none}
+.lab-tag{font-size:11px;font-weight:600;color:var(--gold);margin-bottom:.6rem}
+.lab-title{font-family:'DM Serif Display',serif;font-size:clamp(20px,4vw,28px);color:#fff;margin-bottom:.5rem;font-weight:400}
+.lab-desc{font-size:13px;color:rgba(255,255,255,.75);line-height:1.7;max-width:580px;margin-bottom:1.1rem}
+.lab-meta{display:flex;gap:8px;flex-wrap:wrap}
+.meta-chip{display:flex;align-items:center;gap:5px;font-size:11px;color:rgba(255,255,255,.8);background:rgba(255,255,255,.08);padding:4px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.12)}
+.ident{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1rem 1.1rem;margin-bottom:1.25rem;display:grid;grid-template-columns:1fr 180px;gap:10px}
+.ident label{font-size:11px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px}
+.ident input,.ident select{width:100%;font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text)}
+.progress-wrap{margin-bottom:1.25rem}
+.progress-bar{background:var(--border);border-radius:99px;height:6px;overflow:hidden;margin-bottom:4px}
+.progress-fill{height:100%;width:0;background:var(--navy);border-radius:99px;transition:width .5s}
+.progress-label{font-size:11px;color:var(--muted);text-align:right}
+.intro-note{margin-bottom:1.25rem}
+.section{background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.section.locked{opacity:.55}
+.sec-head{display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer;user-select:none;width:100%;background:none;border:0;font:inherit;text-align:left;color:inherit}
+.sec-head:hover{background:var(--bg)}
+.section.locked .sec-head{cursor:not-allowed}
+.sec-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;background:var(--bg);color:var(--navy);border:1px solid var(--border)}
+.section.done .sec-num{background:var(--success-text);color:#fff;border-color:var(--success-text)}
+.section.open .sec-num{background:var(--navy);color:#fff;border-color:var(--navy)}
+.sec-title{font-size:14px;font-weight:600;flex:1;line-height:1.35}
+.sec-time{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:3px}
+.sec-status{font-size:10px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--warn-bg);color:var(--warn-text)}
+.section.done .sec-status{background:var(--success-bg);color:var(--success-text)}
+.section.locked .sec-status{background:var(--bg);color:var(--hint)}
+.sec-body{display:none;padding:4px 18px 18px;border-top:1px solid var(--border)}
+.section.open .sec-body{display:block}
+.sec-body p{font-size:13.5px;margin:12px 0}
+.sec-body h3{font-size:13px;font-weight:700;color:var(--navy);margin:18px 0 6px}
+.sec-body ul,.sec-body ol{font-size:13.5px;margin:8px 0 8px 20px}
+.sec-body li{margin:3px 0}
+code.i{font-family:'DM Mono',monospace;font-size:12px;background:var(--bg);border:1px solid var(--border);padding:1px 5px;border-radius:5px}
+.cmd{margin:10px 0;border-radius:10px;overflow:hidden;border:1px solid #1e293b}
+.cmd-head{display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 10px}
+.term{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;display:flex;align-items:center;gap:4px}
+.term.cs{background:#dbeafe;color:#1e3a8a}
+.term.cm{background:var(--gold);color:var(--navy)}
+.term.db{background:#ffedd5;color:#9a3412}
+.term.fi{background:#ede9fe;color:#4c1d95}
+details.note{display:block}details.note summary{cursor:pointer}
+[hidden]{display:none!important}
+.part-head{margin:2.2rem 0 .8rem;padding:.9rem 1.1rem;border-left:5px solid var(--gold);background:var(--card);border-radius:10px}
+.part-head h2{margin:0;font-family:"DM Serif Display",serif;color:var(--navy)}
+.part-head p{margin:.35rem 0 0;color:var(--muted);font-size:13px}
+.cout{border-left:4px solid var(--teal,#0F766E)}
+.copy{font:inherit;font-size:11px;font-weight:600;color:#cbd5e1;background:transparent;border:1px solid #475569;border-radius:6px;padding:3px 9px;cursor:pointer;display:flex;align-items:center;gap:4px}
+.copy:hover{color:#fff;border-color:#94a3b8}
+.copy.ok{color:#6ee7b7;border-color:#6ee7b7}
+.cmd pre{background:var(--code-bg);color:#e2e8f0;padding:12px 14px;overflow-x:auto;font-family:'DM Mono',monospace;font-size:12.5px;line-height:1.7;margin:0}
+.cmd pre .c{color:#64748b}
+.expect{font-size:12.5px;background:var(--teal-bg);color:var(--teal);border-radius:8px;padding:8px 12px;margin:-2px 0 12px;display:flex;gap:8px}
+.expect i{margin-top:2px}
+.note{font-size:13px;border-radius:10px;padding:10px 12px;margin:12px 0;display:flex;gap:9px;border:1px solid}
+.note i{font-size:17px;margin-top:1px}
+.note.info{background:var(--info-bg);color:var(--info-text);border-color:var(--info-border)}
+.note.warn{background:var(--warn-bg);color:var(--warn-text);border-color:var(--warn-border)}
+.note.ok{background:var(--success-bg);color:var(--success-text);border-color:var(--success-border)}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0}
+table.t th,table.t td{border:1px solid var(--border);padding:6px 9px;text-align:left}
+table.t th{background:var(--bg);font-weight:600}
+.quiz{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px;margin:16px 0}
+.quiz-tag{font-size:11px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:5px;margin-bottom:6px}
+.quiz .q{font-size:13.5px;font-weight:600;margin:0 0 10px}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-size:13px;padding:9px 12px;margin:6px 0;background:#fff;border:1px solid var(--border);border-radius:9px;cursor:pointer;color:var(--text)}
+.opt:hover:not(:disabled){border-color:var(--navy)}
+.opt.chosen{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.opt.right{background:var(--success-bg);border-color:var(--success-border)}
+.opt.wrong{background:var(--danger-bg);border-color:var(--danger-border)}
+.opt:disabled{cursor:default}
+.fb{font-size:13px;margin-top:8px;display:none;border-radius:9px;padding:9px 12px}
+.fb.wait{display:block;color:var(--muted);background:#fff;border:1px dashed var(--border)}
+.fb.ok{display:block;background:var(--success-bg);color:var(--success-text)}
+.fb.ko{display:block;background:var(--danger-bg);color:var(--danger-text)}
+.reflect{border:1px solid var(--gold);border-radius:12px;padding:12px 14px;margin:16px 0;background:#fffdf6}
+.reflect label{display:block;font-size:13px;font-weight:600;margin-bottom:8px}
+.reflect label .rn{display:inline-block;background:var(--gold);color:var(--navy);font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-right:6px}
+.reflect textarea{width:100%;min-height:90px;font:inherit;font-size:13px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;resize:vertical;background:#fff;color:var(--text)}
+.saved{font-size:11px;color:var(--hint);margin-top:3px}
+.done-btn{margin-top:14px;font:inherit;font-size:13px;font-weight:600;padding:10px 16px;border-radius:10px;border:0;background:var(--navy);color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.done-btn:disabled{background:var(--hint);cursor:not-allowed}
+.done-hint{font-size:11.5px;color:var(--muted);margin-top:6px}
+.final{background:var(--card);border:2px solid var(--navy);border-radius:14px;padding:1.1rem 1.2rem;margin-top:1.5rem}
+.final h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:21px;color:var(--navy);margin-bottom:6px}
+.final p{font-size:13.5px;margin:6px 0}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn{font:inherit;font-size:13px;font-weight:600;padding:10px 16px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--navy)}
+.btn.primary{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.btn.ghost{background:#fff;color:var(--navy)}
+.btn.danger{background:#fff;color:var(--danger-text);border-color:var(--danger-border)}
+.export-msg{font-size:12.5px;margin-top:8px}
+footer{text-align:center;font-size:11px;color:var(--hint);margin-top:2.5rem}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:640px){.ident{grid-template-columns:1fr}.sec-time{display:none}}
+@media (prefers-reduced-motion:reduce){.progress-fill{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <div class="header-logo">BD</div>
+      <div>
+        <div class="header-title">Big Data Analytics</div>
+        <div class="header-sub">ENSIAS · BI&amp;A · 2026-2027</div>
+      </div>
+    </div>
+    <span class="header-badge">Lab 1 / 7</span>
+  </div>
+</header>
+
+<main class="container">
+
+  <div class="lab-hero">
+    <div class="lab-tag">Semaine 1 · Partie 1 (sur 12), commencée en séance · Partie 2 (sur 8), à la maison · Rendu groupé</div>
+    <h1 class="lab-title">Lab 1 — Choix du moteur, calcul approché et prédiction d'achat</h1>
+    <p class="lab-desc">Comparer DuckDB et Spark sur les événements d'un site marchand, lire l'erreur d'un comptage approché, construire un modèle qui prédit un achat au 3<sup>e</sup> événement d'une session, puis noter un mois entier par lots.</p>
+    <div class="lab-meta">
+      <span class="meta-chip"><i class="ti ti-clock" aria-hidden="true"></i>2 h 30 en tout : sections 0 à 2 en séance, le reste à la maison</span>
+      <span class="meta-chip"><i class="ti ti-brand-github" aria-hidden="true"></i>Codespace, 4 cœurs</span>
+      <span class="meta-chip"><i class="ti ti-database" aria-hidden="true"></i>REES46, 3 jours puis le mois</span>
+    </div>
+  </div>
+
+  <div class="ident">
+    <div>
+      <label for="nom">Nom(s) et prénom(s)</label>
+      <input id="nom" type="text" placeholder="Ex. : Salma Bennani" autocomplete="name">
+    </div>
+    <input type="hidden" id="filiere" value="BI&amp;A">
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="pfill"></div></div>
+    <div class="progress-label" id="plabel">0 / 9 sections terminées</div>
+  </div>
+
+  <div class="note info intro-note"><i class="ti ti-info-circle" aria-hidden="true"></i><div>Les sections se débloquent dans l'ordre. Chaque section se termine par une question de validation, puis le bouton « Section terminée » débloque la suivante. Les questions de réflexion (encadrées en jaune) sont <strong>notées</strong> : vos réponses sont enregistrées automatiquement dans ce navigateur et envoyées à l'enseignant à la fin de chaque partie.</div></div>
+
+
+  <div class="part-head"><h2>Partie 1 — Trois jours : moteurs, sketches et modèle</h2><p>1 h 30 · notée sur 12 · sections 0 à 2 en séance (à terminer à la maison si besoin), sections 3 à 5 à la maison · à rendre avec la partie 2, l'avant-veille du Lab 2.</p></div>
+
+  <!-- ============ SECTION 0 ============ -->
+  <section class="section" data-sec="0" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">0</span><span class="sec-title">Démarrer l'environnement et préparer les données (en séance)</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>10 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p><strong>Question du lab :</strong> sur les événements d'un site marchand, quel moteur choisir, quand accepter un résultat approché, et comment construire un modèle qui prédit un achat assez tôt dans la session pour servir ?</p>
+<p>Le lab suit le chemin du cours :</p>
+<div style="margin:.7rem 0;line-height:2.4"><span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">données</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">DuckDB et Spark</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">exact et approché</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">variables du préfixe</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">pipeline MLlib</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:var(--navy);color:#fff">batch scoring vers Gold</span></div>
+<p>La partie 1 travaille sur trois jours. La partie 2 passe au mois complet : on y vérifie ce qui tient quand le volume est multiplié par 34.</p>
+<h3>L'environnement</h3>
+<p>Ouvrez le Codespace du dépôt du cours. Toutes les commandes se lancent dans son terminal, depuis la racine du dépôt.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>pip install -r lab1/requirements.txt</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir l'installation de DuckDB jusqu'à la ligne <code class="i">Successfully installed</code>, ou <code class="i">Requirement already satisfied</code> s'il est déjà présent.</span></div>
+<p>Spark tourne dans un conteneur : l'image du cours (Spark 3.2.4). Téléchargez-la maintenant, pour ne pas attendre à la section 1.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>docker pull yassern1/hadoop-spark-jupyter:1.0.3</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir le téléchargement des couches de l'image, puis une dernière ligne qui se termine par <code class="i">hadoop-spark-jupyter:1.0.3</code>.</span></div>
+<h3>Les données</h3>
+<p>Les données sont celles du cours : les événements du site REES46 en octobre 2019 (vues, mises au panier, achats), un fichier de 1,7 Go. La partie 1 n'a besoin que des trois premiers jours : le script fourni <code class="i">preparer.py</code> les lit en flux depuis l'archive en ligne, sans la télécharger, et s'arrête au premier événement du 4 octobre.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab1/preparer.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir une ligne <code class="i">[coût]</code> par étape, puis trois lignes : 1244245 événements le 1<sup>er</sup> octobre, 1191328 le 2, 1127303 le 3, et <code class="i">Contrôle réussi</code>.</span></div>
+<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13.5px;margin:.6rem 0"><tr><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Fichier, dans <code class="i">rees46-data/</code></th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Contenu</th></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">lab1_j1_tz.parquet</code></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">le 1<sup>er</sup> octobre : entraînement</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">lab1_j2_tz.parquet</code>, <code class="i">lab1_j3_tz.parquet</code></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">le 2 et le 3 octobre : test, puis scoring</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Colonnes</td><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">event_time</code> (UTC), <code class="i">event_type</code>, <code class="i">product_id</code>, <code class="i">category_id</code>, <code class="i">category_code</code>, <code class="i">brand</code>, <code class="i">price</code>, <code class="i">user_id</code>, <code class="i">user_session</code></td></tr></table></div>
+<div class="note warn"><i class="ti ti-alert-triangle" aria-hidden="true"></i><div>Les données REES46 restent dans votre Codespace : ne les ajoutez à aucun dépôt. Le dossier <code class="i">rees46-data/</code> est exclu par le <code class="i">.gitignore</code>.</div></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · notez le temps de la préparation. Les lignes <code class="i">[coût]</code> s'affichent à chaque étape du lab : gardez-les, la synthèse finale les utilise.</div></div>
+<div class="quiz" data-q="q0" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Les extraits stockent <code class="i">event_time</code> avec le fuseau UTC. Pourquoi est-ce important pour le modèle de la section 4 ?</p><button class="opt" type="button" data-v="a">Parce que Parquet lit plus vite les horodatages avec fuseau</button><button class="opt" type="button" data-v="b">Parce qu'une variable comme l'heure de début de session changerait selon le fuseau de la machine qui calcule</button><button class="opt" type="button" data-v="c">Parce que Spark refuse les horodatages sans fuseau</button><div class="fb" data-ok="Exact : une même session doit donner la même heure de début sur toutes les machines, à l'entraînement comme au scoring." data-ko="Non : le format et Spark lisent les deux variantes. Le risque est ailleurs : une même session aurait une heure de début différente selon le fuseau de la machine."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 1 ============ -->
+  <section class="section" data-sec="1" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">1</span><span class="sec-title">Comparer deux moteurs : DuckDB et Spark (en séance)</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>15 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 1 : partie 1 (1.1 la requête de référence, 1.2 throughput, 1.3 cost model).</p>
+<p><strong>Pourquoi cette étape.</strong> Avant de choisir un moteur, il faut le mesurer sur sa propre requête. Une seule mesure ne suffit pas : elle mélange le temps de lancement et le temps de travail. Deux volumes permettent de les séparer.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · le temps d'une requête sur n événements suit à peu près T(n) = c + n / r : <strong>c</strong> est le <strong>fixed cost</strong> (coût fixe : planifier et lancer la requête), <strong>r</strong> le <strong>throughput</strong> (débit, en millions d'événements par seconde). Avec deux volumes, la différence élimine c. Exemple du cours (1.2), Spark sur le Codespace : 1,24 M d'événements en 0,75 s, 8,83 M en 3,13 s ; r = 7,59 / 2,38 ≈ 3,19 M/s, puis c = 0,75 − 1,24 / 3,19 ≈ 0,36 s.</div></div>
+<p>Les deux moteurs exécutent <strong>le même SQL</strong>, rangé dans un fichier commun : l'entonnoir (nombre d'événements par type) et le résumé par session du cours (1.1).</p>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab1/requetes.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 1, section 1 — les deux requêtes du banc d&#x27;essai, en SQL commun à DuckDB et à Spark (table t).&quot;&quot;&quot;
+
+# Entonnoir : nombre d&#x27;événements par type
+ENTONNOIR = &quot;SELECT event_type, count(*) AS n FROM t GROUP BY event_type ORDER BY event_type&quot;
+
+# Résumé par session (chapitre 1, 1.1) : une ligne par session, puis une ligne pour la période
+RESUME = &quot;&quot;&quot;
+SELECT count(*) AS sessions, sum(a_panier) AS avec_panier, sum(achat) AS avec_achat, round(avg(n_vues), 3) AS vues_moy
+FROM (SELECT user_session,
+             sum(CASE WHEN event_type = &#x27;view&#x27; THEN 1 ELSE 0 END) AS n_vues,
+             max(CASE WHEN event_type = &#x27;cart&#x27; THEN 1 ELSE 0 END) AS a_panier,
+             max(CASE WHEN event_type = &#x27;purchase&#x27; THEN 1 ELSE 0 END) AS achat
+      FROM t GROUP BY user_session) s&quot;&quot;&quot;
+
+# Périodes : nom donné en argument -&gt; extraits lus ensemble
+PERIODES = {&quot;j1&quot;: [&quot;j1&quot;], &quot;3j&quot;: [&quot;j1&quot;, &quot;j2&quot;, &quot;j3&quot;], &quot;7j&quot;: [&quot;7j&quot;], &quot;mois&quot;: [&quot;mois&quot;]}</code></pre></div>
+<h3>DuckDB, une machine, un processus</h3>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab1/mesure_duckdb.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 1, sections 1 et 6 — entonnoir et résumé par session avec DuckDB (une machine).
+Usage : python lab1/mesure_duckdb.py j1 3j   (périodes : j1, 3j, 7j, mois)&quot;&quot;&quot;
+import sys
+
+from commun import connexion, extrait, mediane
+from requetes import ENTONNOIR, PERIODES, RESUME
+
+con = connexion()
+for periode in sys.argv[1:]:
+    fichiers = &quot;, &quot;.join(f&quot;&#x27;{extrait(nom)}&#x27;&quot; for nom in PERIODES[periode])
+    con.execute(f&quot;CREATE OR REPLACE VIEW t AS SELECT * FROM read_parquet([{fichiers}])&quot;)
+    n = con.execute(&quot;SELECT count(*) FROM t&quot;).fetchone()[0]
+    print(f&quot;== DuckDB, {periode} : {n} événements&quot;)
+    for nom, requete in [(&quot;entonnoir&quot;, ENTONNOIR), (&quot;résumé par session&quot;, RESUME)]:
+        resultat, secondes = mediane(lambda: con.execute(requete).fetchall())
+        print(f&quot;{nom} : {secondes:.2f} s (médiane de 3) ; {resultat}&quot;)</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab1/mesure_duckdb.py j1 3j</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir deux blocs, <code class="i">j1</code> (1244245 événements) puis <code class="i">3j</code> (3562876), chacun avec le temps médian et le résultat des deux requêtes. Le 1<sup>er</sup> octobre, le résumé par session donne 268737 sessions, 10168 avec panier, 16249 avec achat, 4,496 vues en moyenne.</span></div>
+<h3>Spark, la même machine, local[*]</h3>
+<p>Le script <code class="i">spark.sh</code> (fourni) lance un script PySpark dans le conteneur, avec tous les cœurs de la machine (<code class="i">local[*]</code>). Le premier lancement installe numpy dans le conteneur : MLlib en aura besoin à la section 4.</p>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab1/mesure_spark.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 1, sections 1 et 6 — entonnoir et résumé par session avec Spark (local[*], même SQL que DuckDB).
+Usage : bash lab1/spark.sh mesure_spark.py j1 3j   (périodes : j1, 3j, 7j, mois)&quot;&quot;&quot;
+import sys
+
+from requetes import ENTONNOIR, PERIODES, RESUME
+from spark_commun import extrait, mediane, session_spark
+
+spark = session_spark(&quot;lab1-mesure&quot;)      # démarrage de Spark : hors chronomètre, comme au chapitre (1.2)
+print(f&quot;Spark {spark.version}, {spark.sparkContext.defaultParallelism} cœurs&quot;)
+for periode in sys.argv[1:]:
+    t = spark.read.parquet(*[extrait(nom) for nom in PERIODES[periode]])
+    t.createOrReplaceTempView(&quot;t&quot;)
+    print(f&quot;== Spark, {periode} : {t.count()} événements&quot;)
+    for nom, requete in [(&quot;entonnoir&quot;, ENTONNOIR), (&quot;résumé par session&quot;, RESUME)]:
+        lignes, secondes = mediane(lambda: spark.sql(requete).collect())
+        print(f&quot;{nom} : {secondes:.2f} s (médiane de 3) ; {[tuple(r) for r in lignes]}&quot;)
+spark.stop()</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab1/spark.sh mesure_spark.py j1 3j</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir la version de Spark (3.2.4) et le nombre de cœurs, puis les mêmes deux blocs et <strong>les mêmes résultats</strong> que DuckDB, avec d'autres temps.</span></div>
+<p>Lisez les résultats avant les temps : deux moteurs qui ne donnent pas le même nombre ne se comparent pas.</p>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · reportez les quatre temps du résumé par session (deux moteurs, deux volumes) dans votre réponse R1.</div></div>
+<div class="reflect"><label for="r1"><span class="rn">R1</span>À partir de vos temps du résumé par session (1 jour et 3 jours), calculez pour chaque moteur le throughput r et le fixed cost c, en détaillant les étapes comme au cours (1.2). Lequel des deux moteurs a le fixed cost le plus élevé, et d'où peut-il venir ? Comparez votre r de Spark à celui du cours (3,19 M/s) et dites ce qui peut expliquer l'écart.</label><textarea id="r1" data-label="R1 — throughput et fixed cost"></textarea><div class="saved"></div></div>
+<div class="reflect"><label for="r2"><span class="rn">R2</span>L'entonnoir du 1<sup>er</sup> octobre compte plus d'achats (19307) que de mises au panier (16658), et le résumé par session plus de sessions avec achat (16249) que de sessions avec panier (10168). Comment est-ce possible ? Que faut-il en conclure avant de lire ces données comme un entonnoir « vue, panier, achat » ?</label><textarea id="r2" data-label="R2 — plus d'achats que de paniers"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q1" data-answer="c"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Sur ce volume, DuckDB répond plus vite que Spark sur la même machine. Que peut-on en conclure ?</p><button class="opt" type="button" data-v="a">DuckDB est plus rapide que Spark en général</button><button class="opt" type="button" data-v="b">Spark est mal configuré</button><button class="opt" type="button" data-v="c">Sur cette machine et pour ce volume, DuckDB a un fixed cost plus faible et un throughput plus élevé ; la conclusion ne vaut pas au-delà</button><div class="fb" data-ok="Exact : la mesure vaut pour une machine, une requête et une plage de volumes. La partie 2 la refait au mois." data-ko="Non : une mesure sur une machine et un volume ne dit rien des autres cas. La partie 2 refait la mesure au mois ; le cours (1.4) dit quand un cluster devient plus rapide."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 2 ============ -->
+  <section class="section" data-sec="2" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">2</span><span class="sec-title">Compter exactement ou approximativement (en séance)</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>20 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 1 : partie 2 (2.4 à 2.7 HyperLogLog ; 2.2 et 2.3 count-min sketch ; 2.8 et 2.9 MinHash ; exercices complémentaires D1 à D3).</p>
+<p><strong>Pourquoi cette étape.</strong> Compter les clients distincts exige de garder en mémoire tous les identifiants déjà vus. Un sketch (résumé) comme HyperLogLog garde une mémoire fixe, au prix d'une erreur. Il faut savoir lire cette erreur avant de l'accepter.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · HyperLogLog répartit les identifiants hachés entre m registers (registres) ; chacun garde la plus grande position ρ du premier bit à 1. Son erreur type relative est SE = 1,04 / √m ; chaque register occupe 6 bits. Dans Spark, <code class="i">approx_count_distinct(col, rsd)</code> choisit m d'après <code class="i">rsd</code>, l'écart type relatif maximal visé : m = 512 pour <code class="i">rsd</code> = 0,05 (valeur par défaut), m = 16 384 pour 0,01.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab1/distinct.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 1, section 2 — distinct exact et approché (HyperLogLog) des utilisateurs et des sessions, 1er octobre.&quot;&quot;&quot;
+from pyspark.sql import functions as F
+
+from spark_commun import extrait, mediane, session_spark
+
+spark = session_spark(&quot;lab1-distinct&quot;)
+ev = spark.read.parquet(extrait(&quot;j1&quot;)).cache()
+ev.count()                                             # données en mémoire : on ne chronomètre que le calcul
+
+calculs = {
+    &quot;exact&quot;: lambda c: F.countDistinct(c),
+    &quot;approché, rsd = 0,05&quot;: lambda c: F.approx_count_distinct(c),          # 0,05 : valeur par défaut
+    &quot;approché, rsd = 0,01&quot;: lambda c: F.approx_count_distinct(c, 0.01),
+}
+exact = None
+for nom, f in calculs.items():
+    r, secondes = mediane(lambda: ev.select(f(&quot;user_id&quot;), f(&quot;user_session&quot;)).first())
+    users, sessions = r[0], r[1]
+    exact = exact or (users, sessions)
+    ecarts = f&quot;écarts {100 * (users / exact[0] - 1):+.2f} % et {100 * (sessions / exact[1] - 1):+.2f} %&quot;
+    print(f&quot;{nom:22} : {users} utilisateurs, {sessions} sessions ; {secondes:.2f} s ; {ecarts}&quot;)
+spark.stop()</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab1/spark.sh distinct.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir trois lignes : le comptage exact (190188 utilisateurs, 268737 sessions), puis les deux comptages approchés, chacun avec son temps et ses écarts en pourcentage.</span></div>
+<p>Lisez chaque écart en nombre de standard errors : c'est ce qui dit s'il est normal.</p>
+<div class="reflect"><label for="r3"><span class="rn">R3</span>Pour chacun des quatre comptages approchés (utilisateurs et sessions, <code class="i">rsd</code> = 0,05 puis 0,01), exprimez l'écart mesuré en standard errors (SE = 1,04 / √m). Un de ces écarts est-il anormal ? Calculez la mémoire des registers pour les deux valeurs de m, et comparez-la au comptage exact (un identifiant = 8 octets au moins). Enfin, comparez les temps : pourquoi le gain de temps est-il faible ici, et quand deviendrait-il décisif ?</label><textarea id="r3" data-label="R3 — lire l'erreur d'HyperLogLog"></textarea><div class="saved"></div></div>
+<h3>Exercices de dimensionnement</h3>
+<p>Les trois questions suivantes prolongent les exercices complémentaires D1 à D3 du chapitre, avec d'autres valeurs. Rédigez chaque étape du calcul.</p>
+<div class="reflect"><label for="r4"><span class="rn">R4</span>HyperLogLog à la main (m = 4 registers, 2 premiers bits = numéro du register, ρ = position du premier 1 dans les bits suivants). À la fin de l'exercice D2, les registers valent [4, 0, 2, 3]. Deux nouveaux clients arrivent : Samir (hachage <code class="i">01 111011…</code>) puis Zineb (hachage <code class="i">00 001010…</code>). Donnez les registers après chacun. Lequel des deux ne change rien, et pourquoi un client nouveau peut-il laisser les registers inchangés ?</label><textarea id="r4" data-label="R4 — HyperLogLog à la main"></textarea><div class="saved"></div></div>
+<div class="reflect"><label for="r5"><span class="rn">R5</span>(a) Count-min sketch (D1) : sur les 3 premiers jours, votre entonnoir de la section 1 donne le nombre N de vues. Dimensionnez un sketch pour un excès d'au plus 0,01 % de N, avec un risque de 0,5 % (w = ⌈e / ε⌉, d = ⌈ln(1 / δ)⌉, 4 octets par counter) : w, d, mémoire, excès maximal en vues. Comparez au sketch de D1 : qu'est-ce qui fait grandir la mémoire, et qu'est-ce qui fait grandir l'excès ? (b) MinHash (D3) : pour la paire Neoline A et Neoline B (J = 3/9), quel nombre ℓ de hash functions donne une standard error de 0,02 ? Et pour tout J ? Mémoire des signatures pour 10 831 produits (8 octets par valeur).</label><textarea id="r5" data-label="R5 — dimensionner un sketch"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q2" data-answer="a"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Spark estime un nombre de clients avec <code class="i">rsd</code> = 0,05. Que garantit ce réglage ?</p><button class="opt" type="button" data-v="a">Un écart type relatif d'environ 5 % : des erreurs de deux standard errors restent possibles</button><button class="opt" type="button" data-v="b">Une erreur de 5 % au plus</button><button class="opt" type="button" data-v="c">Une mémoire de 5 % du comptage exact</button><div class="fb" data-ok="Exact : <code class="i">rsd</code> règle l'écart type de l'erreur, pas son maximum. Pour borner l'erreur, on baisse <code class="i">rsd</code>, donc on augmente m." data-ko="Non : <code class="i">rsd</code> est l'écart type relatif visé. Une erreur plus grande reste possible, plus rarement : au-delà de deux standard errors, un peu moins d'une fois sur vingt si l'erreur suit à peu près une loi normale."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 3 ============ -->
+  <section class="section" data-sec="3" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">3</span><span class="sec-title">Construire les variables du préfixe (à la maison)</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>15 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 1 : partie 4 (4.1 data leakage) ; annexe F (F.1 les 8 variables de la session 1, F.2 le code) ; exercice complémentaire F1.</p>
+<p><strong>Pourquoi cette étape.</strong> Le modèle doit prédire un achat <strong>pendant</strong> la session, au 3<sup>e</sup> événement. Ses variables ne peuvent donc lire que les 3 premiers événements : une variable qui lit la suite de la session ferait entrer la réponse dans les entrées.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · une <strong>window</strong> (fenêtre) numérote les événements de chaque session : ordre du temps, puis, à la même seconde, vue, panier, achat. Les variables sont calculées sur les rangs 1 à 3 ; le <strong>label</strong> vaut 1 s'il y a un achat après le 3<sup>e</sup> événement. On garde les sessions d'au moins 3 événements, sans achat parmi les 3 premiers. Exemple du cours (F.1) : la session 1 (view, view, cart, purchase, view) donne n_vues = 2, n_paniers = 1, prix_moyen = 175,29, duree_s = 99, et label = 1.</div></div>
+<div style="margin:.7rem 0;line-height:2.4"><span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">événements</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">rang dans la session</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">variables des rangs 1 à 3</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">label : achat après le rang 3</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:var(--navy);color:#fff">une ligne par session</span></div>
+<div class="note info"><i class="ti ti-pencil" aria-hidden="true"></i><div><strong>À vous de jouer</strong> · complétez les deux lignes marquées <code class="i">___</code> de la fonction <code class="i">prefixe</code> : ce sont les deux conditions qui choisissent les sessions à garder. Utilisez <code class="i">F.col</code>, les colonnes <code class="i">n_total</code> et <code class="i">achat_prefixe</code>, et la constante <code class="i">K</code>.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab1/prefixe.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 1, sections 3 et 6 — une ligne par session : 8 variables des K premiers événements, label = achat ensuite.
+Usage : bash lab1/spark.sh prefixe.py j1 j2 j3   (écrit lab1/donnees/prefixe_NOM.parquet)&quot;&quot;&quot;
+import sys
+
+from pyspark.sql import Window
+from pyspark.sql import functions as F
+
+from spark_commun import K, S1, SORTIES, VARS, Chrono, extrait, session_spark
+
+def ordre():
+    &quot;&quot;&quot;À la même seconde : vue (0), panier (1), puis achat (2).&quot;&quot;&quot;
+    return F.when(F.col(&quot;event_type&quot;) == &quot;view&quot;, 0).when(F.col(&quot;event_type&quot;) == &quot;cart&quot;, 1).otherwise(2)
+
+
+def secondes(c):
+    return F.unix_timestamp(F.col(c).cast(&quot;timestamp&quot;))
+
+
+def prefixe(ev):
+    &quot;&quot;&quot;ev : événements ; renvoie les sessions retenues, une par ligne.&quot;&quot;&quot;
+    w = Window.partitionBy(&quot;user_session&quot;).orderBy(&quot;event_time&quot;, ordre(), &quot;product_id&quot;)
+    e = ev.where(&quot;user_session IS NOT NULL&quot;).withColumn(&quot;rang&quot;, F.row_number().over(w))
+    p = F.col(&quot;rang&quot;) &lt;= K                      # l&#x27;événement fait partie des K premiers
+    agg = e.groupBy(&quot;user_session&quot;).agg(
+        F.count(&quot;*&quot;).alias(&quot;n_total&quot;),
+        F.max(F.when(p &amp; (F.col(&quot;event_type&quot;) == &quot;purchase&quot;), 1).otherwise(0)).alias(&quot;achat_prefixe&quot;),
+        F.max(F.when(~p &amp; (F.col(&quot;event_type&quot;) == &quot;purchase&quot;), 1).otherwise(0)).cast(&quot;double&quot;).alias(&quot;label&quot;),
+        F.sum(F.when(p &amp; (F.col(&quot;event_type&quot;) == &quot;view&quot;), 1).otherwise(0)).alias(&quot;n_vues&quot;),
+        F.sum(F.when(p &amp; (F.col(&quot;event_type&quot;) == &quot;cart&quot;), 1).otherwise(0)).alias(&quot;n_paniers&quot;),
+        F.countDistinct(F.when(p, F.col(&quot;product_id&quot;))).alias(&quot;n_produits&quot;),
+        F.countDistinct(F.when(p, F.col(&quot;category_id&quot;))).alias(&quot;n_categories&quot;),
+        F.avg(F.when(p, F.col(&quot;price&quot;))).alias(&quot;prix_moyen&quot;),
+        F.max(F.when(p, F.col(&quot;price&quot;))).alias(&quot;prix_max&quot;),
+        (F.max(F.when(p, secondes(&quot;event_time&quot;))) - F.min(secondes(&quot;event_time&quot;))).alias(&quot;duree_s&quot;),
+        F.hour(F.min(F.col(&quot;event_time&quot;).cast(&quot;timestamp&quot;))).alias(&quot;heure_debut&quot;),
+        F.to_date(F.min(F.col(&quot;event_time&quot;).cast(&quot;timestamp&quot;))).alias(&quot;jour&quot;))
+    assez = ___          # À COMPLÉTER : la session a au moins K événements (colonne n_total)
+    sans_achat = ___     # À COMPLÉTER : aucun achat parmi les K premiers (colonne achat_prefixe)
+    return agg.where(assez &amp; sans_achat).drop(&quot;achat_prefixe&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    spark = session_spark(&quot;lab1-prefixe&quot;)
+    for nom in sys.argv[1:]:
+        with Chrono(f&quot;variables du préfixe, {nom} (calcul et écriture)&quot;):
+            prefixe(spark.read.parquet(extrait(nom))).write.mode(&quot;overwrite&quot;).parquet(f&quot;{SORTIES}/prefixe_{nom}.parquet&quot;)
+        df = spark.read.parquet(f&quot;{SORTIES}/prefixe_{nom}.parquet&quot;)
+        n, positives = df.count(), df.where(&quot;label = 1&quot;).count()
+        print(f&quot;{nom} : {n} sessions retenues, dont {positives} avec un achat ensuite ({100 * positives / n:.2f} %)&quot;)
+        if nom == &quot;j1&quot;:
+            print(&quot;Session 1, ses événements :&quot;)
+            ev = spark.read.parquet(extrait(&quot;j1&quot;)).where(F.col(&quot;user_session&quot;) == S1).orderBy(&quot;event_time&quot;, ordre(), &quot;product_id&quot;)
+            for r in ev.select(&quot;event_time&quot;, &quot;event_type&quot;, &quot;product_id&quot;, &quot;category_id&quot;, &quot;price&quot;).collect():
+                print(&quot;  &quot;, r[&quot;event_time&quot;], r[&quot;event_type&quot;], r[&quot;product_id&quot;], r[&quot;category_id&quot;], r[&quot;price&quot;])
+            s1 = df.where(F.col(&quot;user_session&quot;) == S1).first()
+            print(&quot;Session 1, sa ligne :&quot;, {v: round(s1[v], 2) for v in VARS}, &quot;label =&quot;, s1[&quot;label&quot;])
+            somme = df.groupBy((F.col(&quot;n_vues&quot;) + F.col(&quot;n_paniers&quot;)).alias(&quot;vues_plus_paniers&quot;)).count().collect()
+            print(&quot;n_vues + n_paniers :&quot;, sorted((r[0], r[1]) for r in somme))
+    spark.stop()</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab1/spark.sh prefixe.py j1 j2 j3</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir, pour chaque jour, une ligne <code class="i">[coût]</code> et le nombre de sessions retenues : 122527 le 1<sup>er</sup> octobre, dont 7620 avec un achat ensuite (6,22 %), puis 117349 le 2 et 109740 le 3. Pour le 1<sup>er</sup> octobre s'ajoutent les 5 événements de la session 1, sa ligne, et la répartition de <code class="i">n_vues + n_paniers</code>.</span></div>
+<div class="note info"><i class="ti ti-info-circle" aria-hidden="true"></i><div>Si vous ne retrouvez pas 122527 et 7620, vos deux conditions ne sont pas les bonnes : corrigez-les avant de continuer, toute la suite en dépend.</div></div>
+<div class="reflect"><label for="r6"><span class="rn">R6</span>Retrouvez à la main, à partir des 5 événements affichés de la session 1, ses valeurs de <code class="i">n_produits</code>, <code class="i">n_categories</code>, <code class="i">prix_max</code> et <code class="i">heure_debut</code>, et dites quel événement donne <code class="i">label</code> = 1. Calculez ensuite, pour cette même session, deux variables interdites : la durée totale de la session et son nombre total d'événements. Pour chacune, dites à quel événement elle devient connue, et pourquoi l'AUC de 0,9171 du cours (variables de toute la session) n'est pas le chiffre à annoncer.</label><textarea id="r6" data-label="R6 — session 1 et leakage"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q3" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Pourquoi écarte-t-on les sessions qui ont un achat parmi leurs 3 premiers événements ?</p><button class="opt" type="button" data-v="a">Parce qu'elles sont trop rares pour l'entraînement</button><button class="opt" type="button" data-v="b">Parce qu'au 3<sup>e</sup> événement l'achat a déjà eu lieu : il n'y a plus rien à prédire, et les garder mettrait la réponse dans les variables</button><button class="opt" type="button" data-v="c">Parce que Spark ne sait pas les traiter dans une window</button><div class="fb" data-ok="Exact : le modèle sert à agir avant l'achat. Une session déjà conclue n'est pas dans la population à noter." data-ko="Non : la raison est l'instant de prédiction. Au 3<sup>e</sup> événement, une session qui a déjà acheté n'a plus rien à prédire."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 4 ============ -->
+  <section class="section" data-sec="4" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">4</span><span class="sec-title">Entraîner et évaluer un pipeline MLlib (à la maison)</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>15 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 1 : partie 4 (4.3 Pipeline, 4.4 Transformer, 4.5 Estimator, 4.6 PipelineModel) ; partie 5 (5.1 temporal split, 5.2 métriques) ; annexe F.3.</p>
+<p><strong>Pourquoi cette étape.</strong> Un modèle ne vaut que sur des données qu'il n'a pas vues, et dans l'ordre où il servira : entraîné sur le passé, évalué sur la suite.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · un <strong>Pipeline</strong> enchaîne des stages : <code class="i">VectorAssembler</code> réunit les 8 variables dans un vecteur <code class="i">x</code>, <code class="i">StandardScaler</code> le met à l'échelle dans <code class="i">z</code>, puis le modèle apprend. <code class="i">fit</code> sur le 1<sup>er</sup> octobre renvoie un <strong>PipelineModel</strong>, qui note le 2 et le 3 par <code class="i">transform</code>. Avec 6,58 % d'acheteurs le 2 octobre, l'accuracy trompe : on compare l'AUC ROC à 0,5 et l'AUC PR au taux d'acheteurs.</div></div>
+<div style="margin:.7rem 0;line-height:2.4"><span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">8 variables</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">VectorAssembler → x</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">StandardScaler → z</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">LogisticRegression</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:var(--navy);color:#fff">PipelineModel</span></div>
+<p>La random forest n'a pas besoin de mise à l'échelle : son pipeline n'a que deux stages. C'est elle que l'on garde pour la suite ; le Lab 4 note les sessions en flux avec un modèle de même forme.</p>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab1/modele.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 1, section 4 — deux pipelines MLlib entraînés le 1er octobre, évalués sur les jours suivants.&quot;&quot;&quot;
+from pyspark.ml import Pipeline
+from pyspark.ml.classification import LogisticRegression, RandomForestClassifier
+from pyspark.ml.evaluation import BinaryClassificationEvaluator
+from pyspark.ml.feature import StandardScaler, VectorAssembler
+from pyspark.ml.functions import vector_to_array
+from pyspark.sql import functions as F
+
+from spark_commun import SORTIES, VARS, Chrono, session_spark
+
+spark = session_spark(&quot;lab1-modele&quot;)
+pre = {j: spark.read.parquet(f&quot;{SORTIES}/prefixe_{j}.parquet&quot;).cache() for j in (&quot;j1&quot;, &quot;j2&quot;, &quot;j3&quot;)}
+
+regression = Pipeline(stages=[
+    VectorAssembler(inputCols=VARS, outputCol=&quot;x&quot;),
+    StandardScaler(inputCol=&quot;x&quot;, outputCol=&quot;z&quot;),
+    LogisticRegression(featuresCol=&quot;z&quot;, labelCol=&quot;label&quot;, maxIter=50)])
+foret = Pipeline(stages=[
+    VectorAssembler(inputCols=VARS, outputCol=&quot;x&quot;),
+    RandomForestClassifier(featuresCol=&quot;x&quot;, labelCol=&quot;label&quot;, numTrees=50, maxDepth=8, seed=42)])
+
+roc = BinaryClassificationEvaluator(labelCol=&quot;label&quot;, metricName=&quot;areaUnderROC&quot;)
+pr = BinaryClassificationEvaluator(labelCol=&quot;label&quot;, metricName=&quot;areaUnderPR&quot;)
+modeles = {}
+for nom, pipe in [(&quot;régression logistique&quot;, regression), (&quot;random forest&quot;, foret)]:
+    with Chrono(f&quot;entraînement, {nom}&quot;):
+        modeles[nom] = pipe.fit(pre[&quot;j1&quot;])                 # 1er octobre
+    for j in (&quot;j2&quot;, &quot;j3&quot;):
+        scores = modeles[nom].transform(pre[j])            # jours suivants
+        print(f&quot;{nom}, test {j} : AUC ROC {roc.evaluate(scores):.4f} ; AUC PR {pr.evaluate(scores):.4f}&quot;)
+
+taux = pre[&quot;j2&quot;].agg(F.avg(&quot;label&quot;)).first()[0]
+scores = modeles[&quot;random forest&quot;].transform(pre[&quot;j2&quot;]).withColumn(&quot;p_achat&quot;, vector_to_array(&quot;probability&quot;)[1])
+top = scores.orderBy(F.desc(&quot;p_achat&quot;), &quot;user_session&quot;).limit(100).agg(F.sum(&quot;label&quot;)).first()[0]
+print(f&quot;Taux d&#x27;acheteurs le 2 octobre : {100 * taux:.2f} % ; parmi les 100 sessions les mieux notées : {int(top)} acheteurs&quot;)
+importances = modeles[&quot;random forest&quot;].stages[-1].featureImportances
+print(&quot;Importances (random forest) :&quot;, {v: round(float(importances[i]), 3) for i, v in enumerate(VARS)})
+
+modeles[&quot;random forest&quot;].write().overwrite().save(f&quot;{SORTIES}/modele_foret&quot;)
+print(&quot;Modèle sauvegardé : lab1/donnees/modele_foret&quot;)
+spark.stop()</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab1/spark.sh modele.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir, pour chaque modèle, une ligne <code class="i">[coût]</code> et ses AUC sur le 2 et le 3 octobre ; puis le taux d'acheteurs et leur nombre parmi les 100 sessions les mieux notées, les importances des variables de la random forest, et <code class="i">Modèle sauvegardé</code>.</span></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · notez le temps d'entraînement de chaque modèle : la section 5 compare ce coût à celui du scoring.</div></div>
+<div class="reflect"><label for="r7"><span class="rn">R7</span>Le script de la section 3 montre que <code class="i">n_vues + n_paniers</code> vaut 3 pour toutes les sessions retenues. Expliquez pourquoi. Quelle conséquence pour la régression logistique (que vaut l'information apportée par la seconde variable ?) et pour la lecture des importances de la random forest ? Faut-il retirer une des deux variables ? Justifiez avec vos résultats.</label><textarea id="r7" data-label="R7 — variables redondantes"></textarea><div class="saved"></div></div>
+<div class="reflect"><label for="r8"><span class="rn">R8</span>Comparez les AUC ROC et AUC PR des deux modèles au hasard (0,5 et le taux d'acheteurs du 2 octobre). Combien d'acheteurs trouvez-vous parmi les 100 sessions les mieux notées, et combien en trouverait-on en prenant 100 sessions au hasard ? Rédigez en deux phrases ce que vous diriez à l'équipe marketing sur l'usage de ce score.</label><textarea id="r8" data-label="R8 — AUC et hasard"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q4" data-answer="c"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Le 2 octobre, la random forest a une AUC PR de 0,23 pour 6,58 % d'acheteurs. Comment la lire ?</p><button class="opt" type="button" data-v="a">Le modèle est mauvais : 0,23 est loin de 0,5</button><button class="opt" type="button" data-v="b">L'AUC PR se compare toujours à 1, donc le modèle atteint 23 % de l'optimum</button><button class="opt" type="button" data-v="c">Environ 3,5 fois le hasard : le score classe utilement les sessions, sans détecter les acheteurs à coup sûr</button><div class="fb" data-ok="Exact : le niveau du hasard pour l'AUC PR est le taux de positifs, 0,0658 ici." data-ko="Non : 0,5 est le hasard de l'AUC ROC, pas de l'AUC PR. Pour l'AUC PR, le hasard vaut le taux de positifs, 0,0658."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 5 ============ -->
+  <section class="section" data-sec="5" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">5</span><span class="sec-title">Sauvegarder, scorer par lots, estimer le coût d'un réglage (à la maison)</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>15 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 1 : partie 5 (5.3 batch scoring) ; annexe F.4 (hyperparameter tuning) ; exercice complémentaire F2.</p>
+<p><strong>Pourquoi cette étape.</strong> En production, on n'entraîne pas chaque nuit : on recharge un modèle sauvegardé et on note les nouvelles sessions. Le job doit pouvoir être relancé après une panne sans doubler les lignes : il doit être idempotent.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · <strong>batch scoring</strong> (scoring par lots) : appliquer un modèle sauvegardé à un lot de lignes. <strong>Idempotent</strong> : relancer le job donne le même résultat. Ici, le job écrit dans Gold, partitionné par jour, en mode <code class="i">overwrite</code> avec <code class="i">partitionOverwriteMode</code> = <code class="i">dynamic</code> : seules les partitions des jours du lot sont remplacées.</div></div>
+<div style="margin:.7rem 0;line-height:2.4"><span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">modèle sauvegardé</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">sessions du 2 et du 3</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">transform</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:var(--navy);color:#fff">Gold, partitionné par jour</span></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab1/scoring.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 1, section 5 — batch scoring : le modèle sauvegardé note les sessions du 2 et du 3 octobre, écrites dans Gold.&quot;&quot;&quot;
+from pyspark.ml import PipelineModel
+from pyspark.ml.evaluation import BinaryClassificationEvaluator
+from pyspark.ml.functions import vector_to_array
+from pyspark.sql import functions as F
+
+from spark_commun import SORTIES, Chrono, session_spark
+
+spark = session_spark(&quot;lab1-scoring&quot;)
+modele = PipelineModel.load(f&quot;{SORTIES}/modele_foret&quot;)        # rechargé depuis le disque, comme le ferait un job de nuit
+lot = spark.read.parquet(f&quot;{SORTIES}/prefixe_j2.parquet&quot;, f&quot;{SORTIES}/prefixe_j3.parquet&quot;)
+with Chrono(&quot;scoring et écriture dans Gold&quot;):
+    (modele.transform(lot)
+        .select(&quot;user_session&quot;, &quot;jour&quot;, vector_to_array(&quot;probability&quot;)[1].alias(&quot;p_achat&quot;), &quot;label&quot;)
+        .write.mode(&quot;overwrite&quot;).option(&quot;partitionOverwriteMode&quot;, &quot;dynamic&quot;)
+        .partitionBy(&quot;jour&quot;).parquet(f&quot;{SORTIES}/gold_scores&quot;))
+gold = spark.read.parquet(f&quot;{SORTIES}/gold_scores&quot;)
+print(&quot;Gold :&quot;, gold.count(), &quot;lignes ;&quot;, sorted((str(r[0]), r[1]) for r in gold.groupBy(&quot;jour&quot;).count().collect()))
+auc = BinaryClassificationEvaluator(rawPredictionCol=&quot;p_achat&quot;, labelCol=&quot;label&quot;)
+print(f&quot;AUC ROC du modèle rechargé, 2 octobre : {auc.evaluate(gold.where(F.col(&#x27;jour&#x27;) == &#x27;2019-10-02&#x27;)):.4f}&quot;)
+spark.stop()</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab1/spark.sh scoring.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir une ligne <code class="i">[coût]</code>, le nombre de lignes de Gold (227089 : 117349 le 2 octobre, 109740 le 3), puis l'AUC ROC du modèle rechargé sur le 2 octobre, la même que celle de la random forest à la section 4.</span></div>
+<p><strong>Relancez la même commande</strong>, sans rien changer, et comparez le nombre de lignes.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab1/spark.sh scoring.py</code></pre></div>
+<div class="reflect"><label for="r9"><span class="rn">R9</span>Qu'affiche la seconde exécution, et pourquoi ? Que se passerait-il avec <code class="i">mode("append")</code> ? Et avec <code class="i">overwrite</code> sans <code class="i">partitionOverwriteMode = dynamic</code>, si le job de la nuit suivante ne notait que le 3 octobre ?</label><textarea id="r9" data-label="R9 — idempotence"></textarea><div class="saved"></div></div>
+<h3>Le coût d'un réglage</h3>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · un <strong>CrossValidator</strong> entraîne chaque combinaison de la grille K fois (une par fold), puis la meilleure une fois de plus : N = H × K + 1 entraînements, pour H combinaisons. Ici, H = 4 (deux valeurs de <code class="i">regParam</code> × deux de <code class="i">elasticNetParam</code>) et K = 3.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab1/reglage.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 1, section 5 — hyperparameter tuning : CrossValidator, 4 combinaisons × 3 folds, régression logistique.&quot;&quot;&quot;
+from pyspark.ml import Pipeline
+from pyspark.ml.classification import LogisticRegression
+from pyspark.ml.evaluation import BinaryClassificationEvaluator
+from pyspark.ml.feature import StandardScaler, VectorAssembler
+from pyspark.ml.tuning import CrossValidator, ParamGridBuilder
+
+from spark_commun import SORTIES, VARS, Chrono, session_spark
+
+spark = session_spark(&quot;lab1-reglage&quot;)
+pre_j1 = spark.read.parquet(f&quot;{SORTIES}/prefixe_j1.parquet&quot;).cache()
+pre_j2 = spark.read.parquet(f&quot;{SORTIES}/prefixe_j2.parquet&quot;)
+lr = LogisticRegression(featuresCol=&quot;z&quot;, labelCol=&quot;label&quot;, maxIter=50)
+pipe = Pipeline(stages=[VectorAssembler(inputCols=VARS, outputCol=&quot;x&quot;), StandardScaler(inputCol=&quot;x&quot;, outputCol=&quot;z&quot;), lr])
+grille = ParamGridBuilder().addGrid(lr.regParam, [0.0, 0.01]).addGrid(lr.elasticNetParam, [0.0, 0.5]).build()
+auc = BinaryClassificationEvaluator(labelCol=&quot;label&quot;)
+cv = CrossValidator(estimator=pipe, estimatorParamMaps=grille, evaluator=auc, numFolds=3, seed=42)
+with Chrono(f&quot;CrossValidator, {len(grille)} combinaisons × 3 folds&quot;):
+    resultat = cv.fit(pre_j1)
+for params, moyenne in zip(grille, resultat.avgMetrics):
+    print({p.name: v for p, v in params.items()}, f&quot;AUC moyenne {moyenne:.4f}&quot;)
+print(f&quot;Meilleur modèle, test le 2 octobre : AUC {auc.evaluate(resultat.bestModel.transform(pre_j2)):.4f}&quot;)
+spark.stop()</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab1/spark.sh reglage.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir une ligne <code class="i">[coût]</code>, les quatre combinaisons avec leur AUC moyenne, puis l'AUC du meilleur modèle sur le 2 octobre.</span></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · comparez le temps du CrossValidator à celui d'un entraînement de la régression logistique (section 4), puis à celui du scoring.</div></div>
+<div class="reflect"><label for="r10"><span class="rn">R10</span>Avec votre temps mesuré (exercice F2) : combien d'entraînements le CrossValidator a-t-il faits, et combien dure un entraînement en moyenne ? Estimez le temps d'une grille de 3 × 3 combinaisons sur 5 folds, puis le même réglage sur un mois (environ 34 fois plus d'événements, temps supposé proportionnel). Les AUC moyennes justifient-elles ce coût ? Quelle stratégie proposez-vous ?</label><textarea id="r10" data-label="R10 — coût du réglage"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q5" data-answer="a"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Le job de scoring, lancé deux fois, donne deux fois 227089 lignes. Pourquoi ?</p><button class="opt" type="button" data-v="a">Le mode overwrite, avec partitionOverwriteMode = dynamic, remplace les partitions des jours du lot sans toucher aux autres</button><button class="opt" type="button" data-v="b">Spark supprime les doublons à l'écriture</button><button class="opt" type="button" data-v="c">La seconde exécution ne fait rien, car le modèle est déjà chargé</button><div class="fb" data-ok="Exact : chaque exécution réécrit les partitions du 2 et du 3 octobre ; les autres jours de Gold restent intacts." data-ko="Non : Spark ne dédoublonne pas et chaque exécution recalcule tout. C'est le mode d'écriture qui rend le job idempotent."></div></div>
+<p><strong>Fin de la partie 1.</strong> Vérifiez que les réponses R1 à R10 sont remplies, puis envoyez la partie 1.</p>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ RENDU PARTIE 1 ============ -->
+  <div class="final">
+    <h2>Rendre la partie 1</h2>
+    <p>Cliquez sur <strong>Envoyer la partie 1</strong> quand elle est terminée, au plus tard l'avant-veille du Lab 2. Vous pouvez renvoyer : seul le dernier envoi compte.</p>
+    <p style="font-size:12.5px;color:var(--muted)">Vos réponses sont enregistrées dans ce navigateur uniquement. Si vous changez de poste ou videz les données du navigateur, elles seront perdues : envoyez avant de fermer.</p>
+    <div class="btn-row">
+      <button class="btn primary" type="button" data-send="1"><i class="ti ti-send" aria-hidden="true"></i>Envoyer la partie 1</button>
+      <button class="btn ghost" type="button" data-export="1"><i class="ti ti-download" aria-hidden="true"></i>Télécharger une copie</button>
+    </div>
+    <div class="export-msg" id="exportmsg1" role="status"></div>
+  </div>
+
+  <div class="part-head"><h2>Partie 2 — Le mois complet</h2><p>environ 1 h · notée sur 8 · à rendre l'avant-veille du Lab 2. Elle se déverrouille quand la partie 1 est terminée.</p></div>
+
+  <!-- ============ SECTION 6 ============ -->
+  <section class="section" data-sec="6" data-part="2">
+    <button class="sec-head" type="button"><span class="sec-num">6</span><span class="sec-title">Passer au mois : une machine suffit-elle ? (à la maison)</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>25 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 1 : partie 1 (1.3 cost model, 1.4 break-even point, exercice 1) ; annexe C.6.</p>
+<p><strong>Pourquoi cette étape.</strong> Un mois de REES46 compte 34 fois plus d'événements que le 1<sup>er</sup> octobre. C'est le moment de vérifier, avec vos propres mesures, si un seul processus suffit ou si un cluster se justifie.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · <strong>break-even point</strong> (point de bascule) : le volume n* à partir duquel un cluster de p machines devient plus rapide qu'une machine. Avec T₁(n) = c₁ + n / r₁ et T_p(n) = c_p + n / (p r_p) : n* = (c_p − c₁) / (1 / r₁ − 1 / (p r_p)). Si p r_p ≤ r₁, le cluster n'est jamais plus rapide. Exemple du cours (exercice 1) : r₁ ≈ 17,6 M/s, r_p ≈ 2,95 M/s ; avec p = 10 et c_p = 30 s, n* ≈ 1 309 M d'événements, soit environ 31 mois.</div></div>
+<h3>Les données du mois</h3>
+<p>Le même script télécharge cette fois l'archive complète (1,7 Go), puis écrit l'extrait du mois et celui des 7 premiers jours. Le téléchargement reprend où il s'était arrêté si vous relancez la commande.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab1/preparer.py mois</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir des lignes <code class="i">[coût]</code>, puis 42448764 événements pour le mois, 8829315 pour les 7 jours, les trois jours déjà connus, et <code class="i">Contrôle réussi</code>.</span></div>
+<div class="note info"><i class="ti ti-info-circle" aria-hidden="true"></i><div>L'extrait <code class="i">rees46-data/lab1_7j_tz.parquet</code> sert aussi au Lab 3 : gardez-le.</div></div>
+<h3>Le banc d'essai à 7 jours et au mois</h3>
+<p>Les scripts de la section 1 prennent la période en argument : rien à réécrire.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab1/mesure_duckdb.py 7j mois</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab1/spark.sh mesure_spark.py 7j mois</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir, pour chaque moteur, les blocs <code class="i">7j</code> et <code class="i">mois</code>, avec les mêmes résultats pour les deux moteurs.</span></div>
+<h3>Les variables du préfixe, avec les deux moteurs</h3>
+<p>Le résumé par session est un banc d'essai. Le vrai travail du lab est le calcul des variables du préfixe : une window sur tous les événements, puis un regroupement. Le même calcul est écrit en SQL pour DuckDB, puis relancé avec la fonction <code class="i">prefixe</code> de Spark. Les deux écrivent leur résultat en Parquet.</p>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab1/prefixe_duckdb.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 1, section 6 — les mêmes variables du préfixe avec DuckDB, pour comparer les deux moteurs.
+Usage : python lab1/prefixe_duckdb.py j1 7j mois   (écrit lab1/donnees/duckdb_prefixe_NOM.parquet)&quot;&quot;&quot;
+import os
+import sys
+
+from commun import K, SORTIES, Chrono, connexion, extrait
+
+PREFIXE = &quot;&quot;&quot;
+WITH e AS (
+  SELECT *, row_number() OVER (PARTITION BY user_session ORDER BY event_time,
+            CASE event_type WHEN &#x27;view&#x27; THEN 0 WHEN &#x27;cart&#x27; THEN 1 ELSE 2 END, product_id) AS rang
+  FROM &#x27;{f}&#x27; WHERE user_session IS NOT NULL),
+s AS (
+  SELECT user_session, count(*) AS n_total,
+    max(CASE WHEN rang &lt;= {k} AND event_type = &#x27;purchase&#x27; THEN 1 ELSE 0 END) AS achat_prefixe,
+    max(CASE WHEN rang &gt; {k} AND event_type = &#x27;purchase&#x27; THEN 1 ELSE 0 END)::DOUBLE AS label,
+    sum(CASE WHEN rang &lt;= {k} AND event_type = &#x27;view&#x27; THEN 1 ELSE 0 END) AS n_vues,
+    sum(CASE WHEN rang &lt;= {k} AND event_type = &#x27;cart&#x27; THEN 1 ELSE 0 END) AS n_paniers,
+    count(DISTINCT CASE WHEN rang &lt;= {k} THEN product_id END) AS n_produits,
+    count(DISTINCT CASE WHEN rang &lt;= {k} THEN category_id END) AS n_categories,
+    avg(CASE WHEN rang &lt;= {k} THEN price END) AS prix_moyen,
+    max(CASE WHEN rang &lt;= {k} THEN price END) AS prix_max,
+    max(CASE WHEN rang &lt;= {k} THEN epoch(event_time) END) - min(epoch(event_time)) AS duree_s,
+    hour(min(event_time)) AS heure_debut,
+    min(event_time)::DATE AS jour
+  FROM e GROUP BY user_session)
+SELECT * EXCLUDE (achat_prefixe) FROM s WHERE n_total &gt;= {k} AND achat_prefixe = 0&quot;&quot;&quot;
+
+os.makedirs(SORTIES, exist_ok=True)
+con = connexion()
+for nom in sys.argv[1:]:
+    sortie = os.path.join(SORTIES, f&quot;duckdb_prefixe_{nom}.parquet&quot;)
+    with Chrono(f&quot;DuckDB, variables du préfixe, {nom} (calcul et écriture)&quot;):
+        con.execute(f&quot;COPY ({PREFIXE.format(f=extrait(nom), k=K)}) TO &#x27;{sortie}&#x27; (FORMAT parquet)&quot;)
+    n, positives = con.execute(f&quot;SELECT count(*), sum(label)::INTEGER FROM &#x27;{sortie}&#x27;&quot;).fetchone()
+    print(f&quot;{nom} : {n} sessions retenues, dont {positives} avec un achat ensuite&quot;)</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab1/prefixe_duckdb.py j1 7j mois</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir une ligne <code class="i">[coût]</code> et le nombre de sessions retenues pour chaque période : 122527 dont 7620 avec un achat ensuite pour <code class="i">j1</code>, comme Spark à la section 3.</span></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab1/spark.sh prefixe.py 7j mois</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir une ligne <code class="i">[coût]</code> et les sessions retenues pour <code class="i">7j</code> et <code class="i">mois</code>, les mêmes nombres qu'avec DuckDB.</span></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · reportez les temps des deux moteurs (banc d'essai et variables du préfixe) dans le tableau de la section 8. Notez aussi la place occupée sur le disque :</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>du -sh rees46-data lab1/donnees; df -h .</code></pre></div>
+<div class="reflect"><label for="r11"><span class="rn">R11</span>Refaites l'exercice 1 du cours avec vos temps du résumé par session à 7 jours et au mois : r₁ (DuckDB), r_p (Spark), le plus petit p tel que p r_p > r₁, puis n* pour p = 10 et c_p = 30 s, en mois de REES46. Vos temps et vos pics de mémoire des variables du préfixe changent-ils la conclusion ? Pour ce site et ce volume, un cluster se justifie-t-il, et pour quelle autre raison que la vitesse pourrait-il le devenir ?</label><textarea id="r11" data-label="R11 — break-even point"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q6" data-answer="c"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Sur une machine, DuckDB traite 17,6 M d'événements par seconde et Spark 2,95 M. Avec 5 machines Spark, le cluster est-il plus rapide au mois ?</p><button class="opt" type="button" data-v="a">Oui : 5 machines valent 5 fois une machine</button><button class="opt" type="button" data-v="b">Oui, dès que le volume dépasse un mois</button><button class="opt" type="button" data-v="c">Non : 5 × 2,95 = 14,75 M/s reste sous 17,6 M/s, il n'est plus rapide pour aucun volume</button><div class="fb" data-ok="Exact : si p r_p ≤ r₁, le dénominateur de n* est négatif ou nul : aucun volume ne rend le cluster plus rapide." data-ko="Non : le cluster doit d'abord dépasser le throughput d'une machine. Ici 5 × 2,95 = 14,75 M/s, moins que 17,6 M/s."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 7 ============ -->
+  <section class="section" data-sec="7" data-part="2">
+    <button class="sec-head" type="button"><span class="sec-num">7</span><span class="sec-title">Scorer le mois avec le modèle du 1er octobre (à la maison)</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>20 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 1 : partie 5 (5.1 temporal split, 5.3 batch scoring : train small, score big).</p>
+<p><strong>Pourquoi cette étape.</strong> Le modèle a été entraîné sur un seul jour. Avant de le mettre en production, il faut savoir s'il tient sur les jours suivants, et si le découpage en jours ne fausse pas les sessions.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · <strong>train small, score big</strong> : entraîner sur un échantillon (ici un jour), noter tout l'historique. Noter est une seule passe sur des lignes indépendantes ; entraîner demande une passe par itération. Le 1<sup>er</sup> octobre est le jour d'entraînement : son AUC est optimiste et ne compte pas comme un test.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab1/scoring_mois.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 1, section 7 — le modèle du 1er octobre note tout le mois ; AUC jour par jour ; sessions coupées à minuit.&quot;&quot;&quot;
+import datetime
+
+from pyspark.ml import PipelineModel
+from pyspark.ml.evaluation import BinaryClassificationEvaluator
+from pyspark.ml.functions import vector_to_array
+from pyspark.sql import functions as F
+
+from prefixe import prefixe
+from spark_commun import SORTIES, Chrono, extrait, session_spark
+
+spark = session_spark(&quot;lab1-scoring-mois&quot;)
+modele = PipelineModel.load(f&quot;{SORTIES}/modele_foret&quot;)
+mois = spark.read.parquet(f&quot;{SORTIES}/prefixe_mois.parquet&quot;)       # écrit en section 6
+with Chrono(&quot;scoring du mois et écriture dans Gold&quot;):
+    (modele.transform(mois)
+        .select(&quot;user_session&quot;, &quot;jour&quot;, vector_to_array(&quot;probability&quot;)[1].alias(&quot;p_achat&quot;), &quot;label&quot;)
+        .write.mode(&quot;overwrite&quot;).option(&quot;partitionOverwriteMode&quot;, &quot;dynamic&quot;)
+        .partitionBy(&quot;jour&quot;).parquet(f&quot;{SORTIES}/gold_scores_mois&quot;))
+
+gold = spark.read.parquet(f&quot;{SORTIES}/gold_scores_mois&quot;).cache()
+print(&quot;Gold du mois :&quot;, gold.count(), &quot;lignes&quot;)
+auc = BinaryClassificationEvaluator(rawPredictionCol=&quot;p_achat&quot;, labelCol=&quot;label&quot;)
+par_jour = []
+for jour in sorted(r[0] for r in gold.select(&quot;jour&quot;).distinct().collect()):
+    d = gold.where(F.col(&quot;jour&quot;) == jour)
+    par_jour.append((jour, d.count(), auc.evaluate(d)))
+    print(f&quot;{jour} : {par_jour[-1][1]} sessions ; AUC {par_jour[-1][2]:.4f}&quot;)
+tests = [a for j, n, a in par_jour if j &gt; datetime.date(2019, 10, 1)]
+print(f&quot;Jours de test (2 au 31) : AUC de {min(tests):.4f} à {max(tests):.4f}&quot;)
+
+bloc = prefixe(spark.read.parquet(extrait(&quot;j1&quot;), extrait(&quot;j2&quot;), extrait(&quot;j3&quot;))).count()
+jours = [spark.read.parquet(f&quot;{SORTIES}/prefixe_{j}.parquet&quot;).count() for j in (&quot;j1&quot;, &quot;j2&quot;, &quot;j3&quot;)]
+print(f&quot;Sessions retenues, 3 jours lus ensemble : {bloc} ; jour par jour : {&#x27; + &#x27;.join(map(str, jours))} = {sum(jours)}&quot;)
+spark.stop()</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab1/spark.sh scoring_mois.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir une ligne <code class="i">[coût]</code>, le nombre de lignes de Gold du mois, une ligne par jour (sessions et AUC), l'intervalle des AUC des jours de test, puis deux nombres de sessions retenues : les 3 premiers jours lus ensemble, et la somme des 3 jours de la section 3.</span></div>
+<p>Relancez la commande : le nombre de lignes de Gold ne doit pas changer.</p>
+<div class="reflect"><label for="r12"><span class="rn">R12</span>Les 3 jours lus ensemble ne donnent pas le même nombre de sessions retenues que la somme des 3 jours lus séparément. Expliquez l'écart à l'aide d'une session qui commence à 23 h 58 et se termine à 0 h 05. Quelles conséquences pour un scoring de nuit qui traite un jour à la fois, et pour le temporal split de la section 4 (entraînement le 1<sup>er</sup>, test le 2) ? Proposez une règle de découpage.</label><textarea id="r12" data-label="R12 — sessions coupées à minuit"></textarea><div class="saved"></div></div>
+<div class="reflect"><label for="r13"><span class="rn">R13</span>Décrivez l'AUC jour par jour sur le mois : intervalle, tendance, jours atypiques. Un jour d'entraînement suffit-il pour ce site ? Que surveilleriez-vous en production, et à quel signal réentraîneriez-vous le modèle ?</label><textarea id="r13" data-label="R13 — AUC jour par jour"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q7" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Pourquoi les 3 jours lus ensemble donnent-ils un autre nombre de sessions retenues que la somme des 3 jours ?</p><button class="opt" type="button" data-v="a">Parce que Spark compte mal quand il lit plusieurs fichiers</button><button class="opt" type="button" data-v="b">Parce qu'une session à cheval sur minuit est coupée en deux morceaux, jugés séparément</button><button class="opt" type="button" data-v="c">Parce que le fuseau horaire décale les jours</button><div class="fb" data-ok="Exact : chaque morceau est une session plus courte ; il peut passer sous 3 événements, ou perdre l'achat qui faisait son label." data-ko="Non : les fichiers sont lus correctement et le fuseau est fixé à UTC. Une session qui passe minuit est répartie entre deux fichiers : chaque moitié est jugée seule."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 8 ============ -->
+  <section class="section" data-sec="8" data-part="2">
+    <button class="sec-head" type="button"><span class="sec-num">8</span><span class="sec-title">Synthèse</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>15 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 1 : conclusion du chapitre.</p>
+<p><strong>Pourquoi cette étape.</strong> Le lab a produit des mesures de nature différente : temps des moteurs, erreurs des sketches, qualité du modèle, coût du réglage et du scoring. La synthèse les réunit en une recommandation.</p>
+<p>Aucun calcul n'est à lancer ici. Rassemblez vos résultats dans ce tableau avant de répondre :</p>
+<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13.5px;margin:.6rem 0"><tr><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Mesure</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">1 jour</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">3 jours</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">7 jours</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Mois</th></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Résumé par session, DuckDB (s)</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Résumé par session, Spark (s)</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Variables du préfixe, DuckDB (s)</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd"></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Variables du préfixe, Spark (s)</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd"></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Scoring vers Gold, Spark (s)</td><td style="padding:5px 10px;border-bottom:1px solid #ddd"></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">2 jours : …</td><td style="padding:5px 10px;border-bottom:1px solid #ddd"></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td></tr></table></div>
+<div class="reflect"><label for="r14"><span class="rn">R14</span>Synthèse (une page au plus) : recommandez au site une chaîne de traitement pour ce score d'achat. Précisez le moteur retenu et jusqu'à quel volume, les comptages que vous accepteriez approchés et avec quel réglage, le modèle, le protocole d'évaluation, la fréquence du scoring et du réentraînement. Utilisez vos chiffres. Citez une mesure qui ferait changer votre recommandation.</label><textarea id="r14" data-label="R14 — recommandation"></textarea><div class="saved"></div></div>
+<div class="note warn"><i class="ti ti-player-stop" aria-hidden="true"></i><div>Envoyez les deux parties, téléchargez une copie de vos réponses, puis <strong>arrêtez le Codespace</strong>. Ne le supprimez pas : le Lab 3 réutilise l'extrait de 7 jours.</div></div>
+<div class="quiz" data-q="q8" data-answer="a"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Sur cette machine, le mois tient en mémoire et DuckDB est le plus rapide. Dans quel cas un cluster Spark redevient-il le bon choix ?</p><button class="opt" type="button" data-v="a">Quand les données ou l'état intermédiaire ne tiennent plus sur une machine, ou qu'il faut tolérer la panne d'une machine</button><button class="opt" type="button" data-v="b">Dès qu'on utilise MLlib</button><button class="opt" type="button" data-v="c">Dès que les données dépassent un million de lignes</button><div class="fb" data-ok="Exact : en dessous du break-even point, le cluster se justifie par la capacité ou la tolérance aux pannes, pas par la vitesse." data-ko="Non : ni l'outil ni un nombre de lignes fixe ne décident. Le cluster se justifie quand une machine ne suffit plus en capacité, ou pour tolérer les pannes."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION BONUS ============ -->
+  <section class="section bonus" data-sec="bonus">
+    <button class="sec-head" type="button"><span class="sec-num"><i class="ti ti-star" aria-hidden="true"></i></span><span class="sec-title">Pour aller plus loin : le même job sur un cluster YARN (facultatif, non noté)</span><span class="sec-status">Facultatif</span></button>
+    <div class="sec-body">
+<p>Si vous avez encore le cluster Hadoop du module Big Data Engineering (un master et deux slaves, même image), vous pouvez y lancer le banc d'essai sur YARN. Les réglages par défaut de l'image ne conviennent pas : chaque NodeManager offre 2 048 Mo, et un exécuteur de 2 Go plus sa marge de 384 Mo dépasse cette limite, si bien que YARN refuse le job au démarrage. Réglages vérifiés sur ce cluster (10/12/2026) :</p>
+<ul style="margin:6px 0 10px 18px">
+  <li>exécuteurs et Application Master à 512 Mo : <code class="i">--executor-memory 512m --conf spark.yarn.am.memory=512m</code> ;</li>
+  <li>deux exécuteurs de deux cœurs, un par slave : <code class="i">--num-executors 2 --executor-cores 2</code> ;</li>
+  <li>les données dans HDFS (<code class="i">hdfs dfs -put</code>), et non en <code class="i">file://</code> : chaque slave lit ses propres blocs ;</li>
+  <li>pour MLlib seulement : le même environnement Python avec numpy sur les trois nœuds, sinon les tâches des exécuteurs échouent.</li>
+</ul>
+<p>Dans l'interface de YARN (port 8088), observez la page Nodes pendant le job : combien de conteneurs sur chaque slave, et quelle mémoire chacun reçoit-il ? YARN arrondit chaque demande au multiple de 1 024 Mo. Comparez enfin le temps du résumé par session avec celui de <code class="i">local[*]</code>.</p>
+    </div>
+  </section>
+
+  <!-- ============ RENDU PARTIE 2 ============ -->
+  <div class="final">
+    <h2>Rendre la partie 2</h2>
+    <p>Cliquez sur <strong>Envoyer la partie 2</strong> au plus tard l'avant-veille du Lab 2. Vérifiez que la partie 1 a bien été envoyée aussi.</p>
+    <p style="font-size:12.5px;color:var(--muted)">Vos réponses sont enregistrées dans ce navigateur uniquement. Si vous changez de poste ou videz les données du navigateur, elles seront perdues : envoyez avant de fermer.</p>
+    <div class="btn-row">
+      <button class="btn primary" type="button" data-send="2"><i class="ti ti-send" aria-hidden="true"></i>Envoyer la partie 2</button>
+      <button class="btn ghost" type="button" data-export="2"><i class="ti ti-download" aria-hidden="true"></i>Télécharger une copie</button>
+      <button class="btn danger" type="button" id="reset"><i class="ti ti-trash" aria-hidden="true"></i>Effacer mes réponses</button>
+    </div>
+    <div class="export-msg" id="exportmsg2" role="status"></div>
+  </div>
+  <div class="note info" style="margin-top:1.25rem"><i class="ti ti-lifebuoy" aria-hidden="true"></i><div>
+    <strong>En cas de problème</strong>
+    <ul style="margin:6px 0 0 18px">
+      <li><code class="i">NameError: name '___' is not defined</code> : une ligne « À COMPLÉTER » de <code class="i">prefixe.py</code> n'est pas remplie.</li>
+      <li><code class="i">AssertionError</code> dans <code class="i">preparer.py</code> : la lecture a été interrompue : supprimez le fichier nommé dans le message, puis relancez <code class="i">python lab1/preparer.py</code>.</li>
+      <li>Archive incomplète : relancez <code class="i">python lab1/preparer.py mois</code> : le téléchargement reprend où il s'était arrêté.</li>
+      <li><code class="i">Path does not exist</code> ou <code class="i">No such file or directory</code> : le script d'une section précédente n'a pas été lancé, ou s'est arrêté avant la fin (par exemple <code class="i">prefixe.py</code> avant <code class="i">modele.py</code>, <code class="i">modele.py</code> avant <code class="i">scoring.py</code>).</li>
+      <li><code class="i">docker: command not found</code> ou <code class="i">Cannot connect to the Docker daemon</code> : le Codespace n'a pas fini de démarrer, ou ce n'est pas celui du dépôt du cours. Attendez une minute, puis relancez.</li>
+      <li><code class="i">ModuleNotFoundError: No module named 'numpy'</code> : l'environnement Python du conteneur est incomplet : supprimez <code class="i">lab1/donnees/.venv38</code>, puis relancez la commande.</li>
+      <li><code class="i">OutOfMemoryError</code> ou un script Spark qui s'arrête sans message : vérifiez que la machine a 16 Go, fermez les autres programmes, puis relancez. Sur une machine plus petite, baissez la mémoire du driver : <code class="i">DRIVER_MEM=3g bash lab1/spark.sh prefixe.py 7j mois</code>.</li>
+      <li>DuckDB s'arrête sans message, ou <code class="i">Out of Memory Error</code> : DuckDB est plafonné à 6 Go de mémoire et écrit le surplus sur le disque. Sur une machine plus petite, baissez le plafond : <code class="i">DUCKDB_MEM=3GB python lab1/prefixe_duckdb.py j1 7j mois</code> (plus lent).</li>
+      <li>Disque plein : le mois occupe environ 3,5 Go dans <code class="i">rees46-data/</code>, dont 1,7 Go pour l'archive, et 0,6 Go dans <code class="i">lab1/donnees/</code>. Vérifiez la place avec <code class="i">df -h .</code> ; supprimez <code class="i">rees46-data/2019-Oct.csv.gz</code> une fois les extraits écrits.</li>
+    </ul>
+  </div></div>
+
+  <footer>ENSIAS · Big Data Analytics · BI&amp;A · 2026-2027</footer>
+</main>
+
+<script>
+(function(){
+  // Adresse du script Google fournie par l'enseignant (voir le guide enseignant)
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbwIGriq5SYt4FccF6Wh2qLGHvatUwBrD9V6FztLf00nsNja4cugPbmVPeUNeYM1wVoi/exec';
+  var TP = 'LAB1';
+  var TITRE_EXPORT = '# Lab 1 — Choix du moteur, calcul approché et prédiction d\'achat';
+  var KEY = 'ensias-bda-lab1-v1';
+  var TOTAL = 9;
+  var state = {done:[], quiz:{}, text:{}, nom:'', filiere:''};
+
+  function load(){ try{ var s = localStorage.getItem(KEY); if(s){ var p = JSON.parse(s); state = Object.assign(state, p); } }catch(e){} }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); return true; }catch(e){ return false; } }
+  load();
+
+  var sections = Array.prototype.slice.call(document.querySelectorAll('.section:not(.bonus)'));
+  var bonus = document.querySelector('.section.bonus');
+
+  function isDone(i){ return state.done.indexOf(i) !== -1; }
+  function unlocked(i){ return i === 0 || isDone(i-1); }
+
+  function refresh(){
+    sections.forEach(function(sec, i){
+      sec.classList.toggle('done', isDone(i));
+      sec.classList.toggle('locked', !unlocked(i));
+      var st = sec.querySelector('.sec-status');
+      st.textContent = isDone(i) ? 'Terminée' : (unlocked(i) ? 'À faire' : 'Verrouillée');
+      sec.querySelector('.sec-head').setAttribute('aria-expanded', sec.classList.contains('open') ? 'true' : 'false');
+      var btn = sec.querySelector('.done-btn');
+      var quizzes = sec.querySelectorAll('.quiz');
+      var allAnswered = Array.prototype.every.call(quizzes, function(q){ return state.quiz[q.dataset.q]; });
+      if(btn){
+        btn.disabled = !allAnswered || isDone(i);
+        btn.innerHTML = isDone(i) ? '<i class="ti ti-circle-check" aria-hidden="true"></i>Section terminée' : '<i class="ti ti-check" aria-hidden="true"></i>Section terminée';
+        var hint = sec.querySelector('.done-hint');
+        if(hint) hint.style.display = (allAnswered || isDone(i)) ? 'none' : 'block';
+      }
+    });
+    var n = state.done.length;
+    document.getElementById('pfill').style.width = Math.round(n / TOTAL * 100) + '%';
+    document.getElementById('plabel').textContent = n + ' / ' + TOTAL + ' sections terminées';
+  }
+
+  function openSection(sec){
+    sections.concat([bonus]).forEach(function(s){ if(s !== sec) s.classList.remove('open'); });
+    sec.classList.add('open');
+    refresh();
+  }
+
+  sections.forEach(function(sec, i){
+    sec.querySelector('.sec-head').addEventListener('click', function(){
+      if(!unlocked(i)) return;
+      if(sec.classList.contains('open')){ sec.classList.remove('open'); refresh(); }
+      else { openSection(sec); }
+    });
+    var btn = sec.querySelector('.done-btn');
+    if(btn) btn.addEventListener('click', function(){
+      if(!isDone(i)) state.done.push(i);
+      save();
+      sec.classList.remove('open');
+      if(sections[i+1]){ openSection(sections[i+1]); sections[i+1].scrollIntoView({behavior:'smooth', block:'start'}); }
+      refresh();
+    });
+  });
+  bonus.querySelector('.sec-head').addEventListener('click', function(){
+    if(bonus.classList.contains('open')) bonus.classList.remove('open'); else openSection(bonus);
+  });
+
+  // Questions de validation (réponse révélée après 3 s)
+  document.querySelectorAll('.quiz').forEach(function(q){
+    var id = q.dataset.q, answer = q.dataset.answer, fb = q.querySelector('.fb');
+    var opts = q.querySelectorAll('.opt');
+    function reveal(choice, instant){
+      opts.forEach(function(o){ o.disabled = true; if(o.dataset.v === choice) o.classList.add('chosen'); });
+      function show(){
+        opts.forEach(function(o){ if(o.dataset.v === answer) o.classList.add('right'); else if(o.dataset.v === choice) o.classList.add('wrong'); });
+        var ok = choice === answer;
+        fb.className = 'fb ' + (ok ? 'ok' : 'ko');
+        fb.textContent = ok ? fb.dataset.ok : fb.dataset.ko;
+        refresh();
+      }
+      if(instant) show();
+      else { fb.className = 'fb wait'; fb.textContent = 'Réponse enregistrée. Correction dans 3 secondes…'; setTimeout(show, 3000); }
+    }
+    opts.forEach(function(o){
+      o.addEventListener('click', function(){
+        if(state.quiz[id]) return;
+        state.quiz[id] = {choice:o.dataset.v, correct:o.dataset.v === answer};
+        save();
+        reveal(o.dataset.v, false);
+      });
+    });
+    if(state.quiz[id]) reveal(state.quiz[id].choice, true);
+  });
+
+  // Réponses écrites
+  document.querySelectorAll('.reflect textarea').forEach(function(t){
+    var info = t.parentNode.querySelector('.saved');
+    t.value = state.text[t.id] || '';
+    var timer;
+    t.addEventListener('input', function(){
+      state.text[t.id] = t.value;
+      clearTimeout(timer);
+      timer = setTimeout(function(){ info.textContent = save() ? 'Enregistré dans ce navigateur' : 'Enregistrement impossible : pensez à exporter vos réponses'; }, 400);
+    });
+  });
+
+  // Identité
+  var nom = document.getElementById('nom'), fil = document.getElementById('filiere');
+  nom.value = state.nom || ''; fil.value = state.filiere || '';
+  nom.addEventListener('input', function(){ state.nom = nom.value; save(); });
+  fil.addEventListener('change', function(){ state.filiere = fil.value; save(); });
+
+  // Boutons Copier
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click', function(){
+      var text = b.closest('.cmd').querySelector('pre').innerText.trim();
+      function done(){ b.classList.add('ok'); b.innerHTML = '<i class="ti ti-check" aria-hidden="true"></i>Copié'; setTimeout(function(){ b.classList.remove('ok'); b.innerHTML = '<i class="ti ti-copy" aria-hidden="true"></i>Copier'; }, 1600); }
+      if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
+      function fallback(){ var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); done(); }catch(e){} document.body.removeChild(ta); }
+    });
+  });
+
+  // Envoi et export par partie (Big Data Analytics) : partie 1 -> TP, partie 2 -> TP + '_P2'
+  function partieDe(p){
+    var secs = sections.filter(function(s){ return s.dataset.part === p; });
+    var faits = secs.filter(function(s){ return isDone(sections.indexOf(s)); }).length;
+    var qids = [], champs = [];
+    secs.forEach(function(s){
+      s.querySelectorAll('.quiz').forEach(function(q){ qids.push(q.dataset.q); });
+      s.querySelectorAll('.reflect textarea').forEach(function(t){ champs.push(t); });
+    });
+    var rep = qids.filter(function(k){ return state.quiz[k]; });
+    return {tp:(p === '1' ? TP : TP + '_P2'), secs:secs, faits:faits, champs:champs,
+      score:rep.filter(function(k){ return state.quiz[k].correct; }).length, repondues:rep.length};
+  }
+  document.querySelectorAll('[data-send]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var p = b.dataset.send, msg = document.getElementById('exportmsg' + p), P = partieDe(p);
+      if(!state.nom.trim()){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Indiquez votre nom en haut de la page avant d\'envoyer.'; nom.focus(); return; }
+      if(ENDPOINT.indexOf('http') !== 0){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Envoi non configuré par l\'enseignant : utilisez « Télécharger une copie ».'; return; }
+      var data = {tp:P.tp, date:new Date().toLocaleString('fr-FR'), nom:state.nom.trim(), filiere:'BI&A',
+        sections:P.faits + ' / ' + P.secs.length, score:P.score + ' / ' + P.repondues};
+      P.champs.forEach(function(t){ data[t.id.toUpperCase()] = (state.text[t.id] || '').trim(); });
+      b.disabled = true;
+      msg.style.color = 'var(--muted)'; msg.textContent = 'Envoi en cours…';
+      fetch(ENDPOINT, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(data)})
+        .then(function(){ msg.style.color = 'var(--success-text)'; msg.textContent = 'Partie ' + p + ' envoyée le ' + data.date + '.'; })
+        .catch(function(){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Échec de l\'envoi (connexion ?). Réessayez, ou téléchargez une copie et remettez-la à l\'enseignant.'; })
+        .then(function(){ b.disabled = false; });
+    });
+  });
+  document.querySelectorAll('[data-export]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var p = b.dataset.export, msg = document.getElementById('exportmsg' + p), P = partieDe(p);
+      if(!state.nom.trim()){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Indiquez votre nom en haut de la page avant d\'exporter.'; nom.focus(); return; }
+      var lines = [TITRE_EXPORT + ' — partie ' + p, '',
+        '- **Nom(s)** : ' + state.nom, '- **Export** : ' + new Date().toLocaleString('fr-FR'),
+        '- **Sections terminées** : ' + P.faits + ' / ' + P.secs.length,
+        '- **Questions de validation** : ' + P.score + ' bonne(s) réponse(s) sur ' + P.repondues + ' répondue(s)', '', '---', ''];
+      P.champs.forEach(function(t){ lines.push('## ' + t.dataset.label, '', (state.text[t.id] || '').trim() || '_(pas de réponse)_', ''); });
+      var blob = new Blob([lines.join('\n')], {type:'text/markdown;charset=utf-8'});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = P.tp + '_reponses_' + state.nom.trim().replace(/[^A-Za-z0-9À-ÿ]+/g, '_') + '.md';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      msg.style.color = 'var(--success-text)'; msg.textContent = 'Copie téléchargée sur votre ordinateur.';
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function(){
+    if(!confirm('Effacer toutes vos réponses et votre progression ? Cette action est définitive.')) return;
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    location.reload();
+  });
+
+  // Ouvrir la première section non terminée
+  var first = sections.find(function(s, i){ return !isDone(i) && unlocked(i); });
+  if(first) first.classList.add('open');
+  refresh();
+})();
+</script>
+</body>
+</html>
