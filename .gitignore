@@ -8,6 +8,11 @@ lab2/donnees/
 # Lab 3 : données préparées, listes, modèles ALS et environnement Python du conteneur Spark
 lab3/donnees/
 
+# Lab 4 : journée rejouée, sorties du flux, checkpoints et environnement Python du conteneur Spark
+lab4/donnees/
+# Exception à *.parquet : modèle du Lab 1 fourni au Lab 4 (arbres en Parquet, aucune donnée REES46)
+!lab4/secours/**
+
 # Journaux d'essais et d'exécution
 *.log
 
