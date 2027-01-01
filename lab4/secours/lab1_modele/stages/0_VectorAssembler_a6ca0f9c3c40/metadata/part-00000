@@ -1,0 +1,1 @@
+{"class":"org.apache.spark.ml.feature.VectorAssembler","timestamp":1798827141813,"sparkVersion":"3.2.4","uid":"VectorAssembler_a6ca0f9c3c40","paramMap":{"inputCols":["n_vues","n_paniers","n_produits","n_categories","prix_moyen","prix_max","duree_s","heure_debut"],"outputCol":"x"},"defaultParamMap":{"handleInvalid":"error","outputCol":"VectorAssembler_a6ca0f9c3c40__output"}}

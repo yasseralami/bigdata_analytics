@@ -2,6 +2,9 @@
 rees46-data/
 *.csv.gz
 *.parquet
+# Lab 1 : variables, modèle, scores (Gold), débordement de DuckDB et environnement Python du conteneur Spark
+lab1/donnees/
+
 # Lab 2 : données M5 téléchargées, prévisions et fichiers produits
 lab2/donnees/
 
