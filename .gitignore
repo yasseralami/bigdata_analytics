@@ -2,6 +2,8 @@
 rees46-data/
 *.csv.gz
 *.parquet
+# Lab 3 : données préparées, listes, modèles ALS et environnement Python du conteneur Spark
+lab3/donnees/
 
 # Journaux d'essais et d'exécution
 *.log
