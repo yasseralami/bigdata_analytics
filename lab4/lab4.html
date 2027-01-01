@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 4 — Sessionization, paniers abandonnés et scoring en flux | ENSIAS 2026-2027</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1E2761;--navy-dark:#141c4a;--gold:#E8B84B;--bg:#f4f6ff;--card:#fff;--border:#dde3f5;--text:#1a2040;--muted:#64748b;--hint:#94a3b8;--success-bg:#ecfdf5;--success-text:#065f46;--success-border:#6ee7b7;--danger-bg:#fef2f2;--danger-text:#991b1b;--danger-border:#fca5a5;--info-bg:#eff6ff;--info-text:#1e40af;--info-border:#93c5fd;--warn-bg:#fffbeb;--warn-text:#92400e;--warn-border:#fcd34d;--code-bg:#0f172a;--teal:#0f766e;--teal-bg:#e6f6f4}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6}
+a{color:var(--info-text)}
+.site-header{background:var(--navy);position:sticky;top:0;z-index:100;border-bottom:2px solid var(--gold)}
+.header-inner{max-width:900px;margin:0 auto;padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:54px}
+.header-left{display:flex;align-items:center;gap:10px}
+.header-logo{width:30px;height:30px;background:var(--gold);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:14px;color:var(--navy)}
+.header-title{font-size:13px;font-weight:600;color:#fff}
+.header-sub{font-size:10px;color:rgba(255,255,255,.55);margin-top:1px}
+.header-badge{font-size:10px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--gold);color:var(--navy)}
+.container{max-width:900px;margin:0 auto;padding:2rem 1.5rem 5rem}
+.lab-hero{background:linear-gradient(135deg,var(--navy) 0%,#1a3068 100%);border-radius:16px;padding:1.75rem;margin-bottom:1.25rem;position:relative;overflow:hidden}
+.lab-hero::after{content:'4';position:absolute;right:1.5rem;top:50%;transform:translateY(-50%);font-family:'DM Serif Display',serif;font-size:120px;color:rgba(255,255,255,.05);line-height:1;pointer-events:none}
+.lab-tag{font-size:11px;font-weight:600;color:var(--gold);margin-bottom:.6rem}
+.lab-title{font-family:'DM Serif Display',serif;font-size:clamp(20px,4vw,28px);color:#fff;margin-bottom:.5rem;font-weight:400}
+.lab-desc{font-size:13px;color:rgba(255,255,255,.75);line-height:1.7;max-width:580px;margin-bottom:1.1rem}
+.lab-meta{display:flex;gap:8px;flex-wrap:wrap}
+.meta-chip{display:flex;align-items:center;gap:5px;font-size:11px;color:rgba(255,255,255,.8);background:rgba(255,255,255,.08);padding:4px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.12)}
+.ident{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1rem 1.1rem;margin-bottom:1.25rem;display:grid;grid-template-columns:1fr 180px;gap:10px}
+.ident label{font-size:11px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px}
+.ident input,.ident select{width:100%;font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text)}
+.progress-wrap{margin-bottom:1.25rem}
+.progress-bar{background:var(--border);border-radius:99px;height:6px;overflow:hidden;margin-bottom:4px}
+.progress-fill{height:100%;width:0;background:var(--navy);border-radius:99px;transition:width .5s}
+.progress-label{font-size:11px;color:var(--muted);text-align:right}
+.intro-note{margin-bottom:1.25rem}
+.section{background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.section.locked{opacity:.55}
+.sec-head{display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer;user-select:none;width:100%;background:none;border:0;font:inherit;text-align:left;color:inherit}
+.sec-head:hover{background:var(--bg)}
+.section.locked .sec-head{cursor:not-allowed}
+.sec-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;background:var(--bg);color:var(--navy);border:1px solid var(--border)}
+.section.done .sec-num{background:var(--success-text);color:#fff;border-color:var(--success-text)}
+.section.open .sec-num{background:var(--navy);color:#fff;border-color:var(--navy)}
+.sec-title{font-size:14px;font-weight:600;flex:1;line-height:1.35}
+.sec-time{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:3px}
+.sec-status{font-size:10px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--warn-bg);color:var(--warn-text)}
+.section.done .sec-status{background:var(--success-bg);color:var(--success-text)}
+.section.locked .sec-status{background:var(--bg);color:var(--hint)}
+.sec-body{display:none;padding:4px 18px 18px;border-top:1px solid var(--border)}
+.section.open .sec-body{display:block}
+.sec-body p{font-size:13.5px;margin:12px 0}
+.sec-body h3{font-size:13px;font-weight:700;color:var(--navy);margin:18px 0 6px}
+.sec-body ul,.sec-body ol{font-size:13.5px;margin:8px 0 8px 20px}
+.sec-body li{margin:3px 0}
+code.i{font-family:'DM Mono',monospace;font-size:12px;background:var(--bg);border:1px solid var(--border);padding:1px 5px;border-radius:5px}
+.cmd{margin:10px 0;border-radius:10px;overflow:hidden;border:1px solid #1e293b}
+.cmd-head{display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 10px}
+.term{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;display:flex;align-items:center;gap:4px}
+.term.cs{background:#dbeafe;color:#1e3a8a}
+.term.cm{background:var(--gold);color:var(--navy)}
+.term.db{background:#ffedd5;color:#9a3412}
+.term.fi{background:#ede9fe;color:#4c1d95}
+details.note{display:block}details.note summary{cursor:pointer}
+[hidden]{display:none!important}
+.part-head{margin:2.2rem 0 .8rem;padding:.9rem 1.1rem;border-left:5px solid var(--gold);background:var(--card);border-radius:10px}
+.part-head h2{margin:0;font-family:"DM Serif Display",serif;color:var(--navy)}
+.part-head p{margin:.35rem 0 0;color:var(--muted);font-size:13px}
+.cout{border-left:4px solid var(--teal,#0F766E)}
+.copy{font:inherit;font-size:11px;font-weight:600;color:#cbd5e1;background:transparent;border:1px solid #475569;border-radius:6px;padding:3px 9px;cursor:pointer;display:flex;align-items:center;gap:4px}
+.copy:hover{color:#fff;border-color:#94a3b8}
+.copy.ok{color:#6ee7b7;border-color:#6ee7b7}
+.cmd pre{background:var(--code-bg);color:#e2e8f0;padding:12px 14px;overflow-x:auto;font-family:'DM Mono',monospace;font-size:12.5px;line-height:1.7;margin:0}
+.cmd pre .c{color:#64748b}
+.expect{font-size:12.5px;background:var(--teal-bg);color:var(--teal);border-radius:8px;padding:8px 12px;margin:-2px 0 12px;display:flex;gap:8px}
+.expect i{margin-top:2px}
+.note{font-size:13px;border-radius:10px;padding:10px 12px;margin:12px 0;display:flex;gap:9px;border:1px solid}
+.note i{font-size:17px;margin-top:1px}
+.note.info{background:var(--info-bg);color:var(--info-text);border-color:var(--info-border)}
+.note.warn{background:var(--warn-bg);color:var(--warn-text);border-color:var(--warn-border)}
+.note.ok{background:var(--success-bg);color:var(--success-text);border-color:var(--success-border)}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0}
+table.t th,table.t td{border:1px solid var(--border);padding:6px 9px;text-align:left}
+table.t th{background:var(--bg);font-weight:600}
+.quiz{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px;margin:16px 0}
+.quiz-tag{font-size:11px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:5px;margin-bottom:6px}
+.quiz .q{font-size:13.5px;font-weight:600;margin:0 0 10px}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-size:13px;padding:9px 12px;margin:6px 0;background:#fff;border:1px solid var(--border);border-radius:9px;cursor:pointer;color:var(--text)}
+.opt:hover:not(:disabled){border-color:var(--navy)}
+.opt.chosen{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.opt.right{background:var(--success-bg);border-color:var(--success-border)}
+.opt.wrong{background:var(--danger-bg);border-color:var(--danger-border)}
+.opt:disabled{cursor:default}
+.fb{font-size:13px;margin-top:8px;display:none;border-radius:9px;padding:9px 12px}
+.fb.wait{display:block;color:var(--muted);background:#fff;border:1px dashed var(--border)}
+.fb.ok{display:block;background:var(--success-bg);color:var(--success-text)}
+.fb.ko{display:block;background:var(--danger-bg);color:var(--danger-text)}
+.reflect{border:1px solid var(--gold);border-radius:12px;padding:12px 14px;margin:16px 0;background:#fffdf6}
+.reflect label{display:block;font-size:13px;font-weight:600;margin-bottom:8px}
+.reflect label .rn{display:inline-block;background:var(--gold);color:var(--navy);font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-right:6px}
+.reflect textarea{width:100%;min-height:90px;font:inherit;font-size:13px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;resize:vertical;background:#fff;color:var(--text)}
+.saved{font-size:11px;color:var(--hint);margin-top:3px}
+.done-btn{margin-top:14px;font:inherit;font-size:13px;font-weight:600;padding:10px 16px;border-radius:10px;border:0;background:var(--navy);color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.done-btn:disabled{background:var(--hint);cursor:not-allowed}
+.done-hint{font-size:11.5px;color:var(--muted);margin-top:6px}
+.final{background:var(--card);border:2px solid var(--navy);border-radius:14px;padding:1.1rem 1.2rem;margin-top:1.5rem}
+.final h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:21px;color:var(--navy);margin-bottom:6px}
+.final p{font-size:13.5px;margin:6px 0}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn{font:inherit;font-size:13px;font-weight:600;padding:10px 16px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--navy)}
+.btn.primary{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.btn.ghost{background:#fff;color:var(--navy)}
+.btn.danger{background:#fff;color:var(--danger-text);border-color:var(--danger-border)}
+.export-msg{font-size:12.5px;margin-top:8px}
+footer{text-align:center;font-size:11px;color:var(--hint);margin-top:2.5rem}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:640px){.ident{grid-template-columns:1fr}.sec-time{display:none}}
+@media (prefers-reduced-motion:reduce){.progress-fill{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <div class="header-logo">BD</div>
+      <div>
+        <div class="header-title">Big Data Analytics</div>
+        <div class="header-sub">ENSIAS · BI&amp;A · 2026-2027</div>
+      </div>
+    </div>
+    <span class="header-badge">Lab 4 / 7</span>
+  </div>
+</header>
+
+<main class="container">
+
+  <div class="lab-hero">
+    <div class="lab-tag">Semaine 4 · Partie 1 (sur 12) · Partie 2 (sur 8) · À la maison · Rendu groupé</div>
+    <h1 class="lab-title">Lab 4 — Sessionization, paniers abandonnés et scoring en flux</h1>
+    <p class="lab-desc">Rejouer une journée d'un site marchand dans Kafka, détecter les paniers abandonnés avec Structured Streaming, vérifier que le résultat survit à une panne, puis noter chaque session avec un modèle pendant qu'elle se déroule.</p>
+    <div class="lab-meta">
+      <span class="meta-chip"><i class="ti ti-clock" aria-hidden="true"></i>2 h 30 en tout, à la maison</span>
+      <span class="meta-chip"><i class="ti ti-brand-github" aria-hidden="true"></i>Codespace, 4 cœurs</span>
+      <span class="meta-chip"><i class="ti ti-database" aria-hidden="true"></i>REES46, 2 octobre 2019</span>
+    </div>
+  </div>
+
+  <div class="ident">
+    <div>
+      <label for="nom">Nom(s) et prénom(s)</label>
+      <input id="nom" type="text" placeholder="Ex. : Salma Bennani" autocomplete="name">
+    </div>
+    <input type="hidden" id="filiere" value="BI&amp;A">
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="pfill"></div></div>
+    <div class="progress-label" id="plabel">0 / 9 sections terminées</div>
+  </div>
+
+  <div class="note info intro-note"><i class="ti ti-info-circle" aria-hidden="true"></i><div>Les sections se débloquent dans l'ordre. Chaque section se termine par une question de validation, puis le bouton « Section terminée » débloque la suivante. Les questions de réflexion (encadrées en jaune) sont <strong>notées</strong> : vos réponses sont enregistrées automatiquement dans ce navigateur et envoyées à l'enseignant à la fin de chaque partie.</div></div>
+
+
+  <div class="part-head"><h2>Partie 1 — Des événements aux paniers abandonnés</h2><p>1 h 30 · notée sur 12 · à la maison · à rendre avec la partie 2, l'avant-veille du Lab 5.</p></div>
+
+  <!-- ============ SECTION 0 ============ -->
+  <section class="section" data-sec="0" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">0</span><span class="sec-title">Démarrer l'environnement et préparer la journée</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>10 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p><strong>Question du lab :</strong> quels paniers relancer pendant la journée, et comment être sûr de ne compter aucun panier deux fois après une panne ?</p>
+<p>Le lab suit le chemin du cours :</p>
+<div style="margin:.7rem 0;line-height:2.4"><span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">rejeu dans Kafka</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">event time et watermark</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">sessions</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">panne et reprise</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:var(--navy);color:#fff">scoring en flux</span></div>
+<p>La partie 1 détecte les paniers abandonnés dans un flux et vérifie que le résultat survit à une panne. La partie 2 note chaque session avec un modèle pendant qu'elle se déroule.</p>
+<h3>Les données</h3>
+<p>Ouvrez le Codespace du dépôt du cours. Toutes les commandes se lancent dans son terminal, depuis la racine du dépôt.</p>
+<p>Les données sont celles du cours : les événements du site REES46 (vues, mises au panier, achats). Le lab utilise une seule journée, le 2 octobre 2019. Le script <code class="i">preparer_jour.py</code> est fourni. Il l'extrait de l'archive du mois : celle du Lab 3 si elle est encore dans votre Codespace, sinon il la télécharge (1,7 Go).</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>pip install -r lab4/requirements.txt</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab4/preparer_jour.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir la source utilisée, une ligne <code class="i">[coût]</code>, puis 1191328 événements (view 1154591, purchase 19469, cart 17268), et <code class="i">Contrôle réussi</code>.</span></div>
+<div class="note warn"><i class="ti ti-alert-triangle" aria-hidden="true"></i><div>Les données REES46 restent dans votre Codespace : ne les ajoutez à aucun dépôt.</div></div>
+<h3>L'environnement</h3>
+<p>Le script <code class="i">flux.sh</code> est fourni. Il pilote un conteneur de l'image du cours, qui contient Spark 3.2.4 et Kafka 3.5.1 :</p>
+<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13.5px;margin:.6rem 0"><tr><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Commande</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Ce qu'elle fait</th></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">bash lab4/flux.sh demarrer</code></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">lance le conteneur, ZooKeeper et Kafka, crée le topic <code class="i">rees46-j2</code>, vérifie Spark</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">bash lab4/flux.sh spark SCRIPT.py</code></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">lance un script PySpark du dossier <code class="i">lab4/</code> : 2 cœurs (<code class="i">local[2]</code>), fuseau UTC, connecteur Kafka de Spark</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">bash lab4/flux.sh topics …</code></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">lance <code class="i">kafka-topics.sh</code> sur le broker du lab</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">bash lab4/flux.sh arreter</code></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">arrête et supprime le conteneur</td></tr></table></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh demarrer</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir <code class="i">ZooKeeper et Kafka démarrés.</code>, puis, après le téléchargement du connecteur, une ligne qui se termine par <code class="i">Environnement prêt.</code> Elle indique Spark 3.2.4, <code class="i">local[2]</code>, le fuseau UTC et 0 message dans le topic. Le premier lancement prend quelques minutes.</span></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · notez le temps de l'extraction (ligne <code class="i">[coût]</code>). Les lignes <code class="i">[coût]</code> s'affichent à chaque étape : gardez-les, les synthèses les utilisent.</div></div>
+<div class="quiz" data-q="q0" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Pourquoi rejouer une journée passée, au lieu de brancher Spark sur un site en direct ?</p><button class="opt" type="button" data-v="a">Parce que Structured Streaming ne lit que des données passées</button><button class="opt" type="button" data-v="b">Parce que le résultat exact de la journée peut être calculé en batch, puis comparé à celui du flux</button><button class="opt" type="button" data-v="c">Parce qu'un flux rejoué ne contient jamais d'événement en retard</button><div class="fb" data-ok="Exact : la journée est connue en entier. On peut donc vérifier ce que le flux a compté, écarté ou écrit deux fois." data-ko="Non : l'intérêt du rejeu est de connaître la réponse exacte, calculée en batch, pour la comparer à celle du flux."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 1 ============ -->
+  <section class="section" data-sec="1" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">1</span><span class="sec-title">Rejouer la journée dans Kafka</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>10 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 4 : partie 1 (le flux comme unbounded table, la source Kafka).</p>
+<p><strong>Pourquoi cette étape.</strong> Spark lit un flux là où il arrive : ici, un topic Kafka. Il faut donc d'abord y écrire la journée, événement par événement, dans l'ordre où un site les enverrait.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · un <strong>topic</strong> Kafka est découpé en <strong>partitions</strong>. Dans une partition, chaque message a un numéro d'ordre, son <strong>offset</strong>. Deux messages de même <strong>clé</strong> vont dans la même partition. Kafka garde les messages : on peut les relire à partir d'un offset donné. C'est ce qui en fait une source <em>replayable</em> (rejouable).</div></div>
+<p>Le script <code class="i">rejeu.py</code> est fourni. Il écrit un message par événement, de clé <code class="i">user_id</code>, dans le topic <code class="i">rees46-j2</code> (3 partitions). Il fait trois choses à connaître pour la suite :</p>
+<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13.5px;margin:.6rem 0"><tr><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Ce que fait le rejeu</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Détail</th></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Des retards</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">1 événement sur 1 000 arrive 5 minutes après son event time ; 1 sur 1 000 arrive 45 minutes après. Les autres arrivent à l'heure.</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Un ordre d'arrivée</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">Les messages sont triés par heure d'arrivée (event time + retard) et écrits par une seule tâche.</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Un événement de fin</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">Un dernier message, daté du 3 octobre à 02:00, est écrit après la journée.</td></tr></table></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh spark rejeu.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir le nombre d'événements par retard (1 188 918 à l'heure, 1 210 à 5 minutes, 1 200 à 45 minutes), une ligne <code class="i">[coût]</code>, le nombre de messages de chaque partition, un total de 1 191 329 messages, un message en JSON, puis le nombre de sessions et d'utilisateurs.</span></div>
+<p>Regardez le message affiché : <code class="i">event_time</code> est l'heure de l'événement sur le site. L'heure d'arrivée n'y figure pas : Spark ne la connaît que par l'ordre de lecture.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh topics --describe --topic rees46-j2</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir le topic <code class="i">rees46-j2</code> et ses 3 partitions, numérotées 0, 1 et 2.</span></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · notez le temps du rejeu.</div></div>
+<div class="reflect"><label for="r1"><span class="rn">R1</span>Le rejeu écrit tous les messages par une seule tâche, triés par heure d'arrivée. Que deviendrait l'ordre des event times dans une partition si quatre tâches écrivaient chacune un quart de la journée en même temps ? Dites ensuite à quoi sert l'événement de fin, daté du 3 octobre à 02:00 (pensez à ce qui fait avancer le watermark).</label><textarea id="r1" data-label="R1 — rejeu : ordre et événement de fin"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q1" data-answer="a"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Tous les événements d'un même utilisateur sont dans la même partition du topic. Pourquoi ?</p><button class="opt" type="button" data-v="a">Parce que la clé du message est <code class="i">user_id</code> : une même clé va toujours dans la même partition</button><button class="opt" type="button" data-v="b">Parce que Kafka trie les messages par utilisateur</button><button class="opt" type="button" data-v="c">Parce que le topic n'a qu'une partition</button><div class="fb" data-ok="Exact : Kafka choisit la partition d'après la clé. Les événements d'un utilisateur restent donc dans l'ordre où ils ont été écrits." data-ko="Non : c'est la clé du message qui décide de la partition. Ici la clé est user_id, et le topic a 3 partitions."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 2 ============ -->
+  <section class="section" data-sec="2" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">2</span><span class="sec-title">L'exemple du cours dans Spark : fenêtres et watermark</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>17 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 4 : partie 2 (event time, tumbling window), partie 3 (watermark, output modes).</p>
+<p><strong>Pourquoi cette étape.</strong> Avant la journée réelle, on rejoue les cinq micro-batches du cours. Leur résultat est connu : c'est le moyen de vérifier que la requête fait ce que l'on croit.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · une <strong>tumbling window</strong> de 10 minutes range chaque événement dans un intervalle fixe d'event time : [10:00, 10:10), [10:10, 10:20)… Le <strong>watermark</strong> W d'un micro-batch est le plus grand event time lu par les micro-batches précédents, moins le seuil. Un événement est <strong>écarté</strong> si la fin de sa fenêtre est inférieure ou égale à W ; sinon il est compté. Exemple du cours : après le micro-batch 1, le plus grand event time est 10:12 et le seuil vaut 10 minutes, donc W = 10:02 pour le micro-batch 2. L'événement d'Alice de 10:08 arrive en retard dans ce micro-batch : sa fenêtre finit à 10:10, après 10:02, il est compté.</div></div>
+<p>Les cinq lots du cours :</p>
+<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13.5px;margin:.6rem 0"><tr><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Lot</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Événements (utilisateur, type, event time)</th></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">1</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">Alice view 10:03 ; Bob cart 10:05 ; Alice view 10:07 ; Bob purchase 10:09 ; Alice cart 10:12</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">2</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">Alice view 10:24 ; Alice view 10:08 (en retard) ; Bob purchase 10:09 (doublon)</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">3</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">Alice view 10:31 ; Alice view 10:09 (en retard) ; Alice view 10:13 (en retard)</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">4</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">Chloé view 11:15</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">5</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">Chloé view 11:20</td></tr></table></div>
+<div class="note info"><i class="ti ti-pencil" aria-hidden="true"></i><div><strong>À vous de jouer</strong> · complétez les deux lignes marquées <code class="i">___</code>. La première pose le watermark sur la colonne <code class="i">event_time</code>, avec un seuil de 10 minutes : méthode <code class="i">withWatermark(colonne, seuil)</code>. La seconde est la fenêtre du <code class="i">groupBy</code> : fonction <code class="i">F.window(colonne, durée)</code>. Les durées s'écrivent en anglais, entre guillemets.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab4/exemple.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 4, section 2 — l&#x27;exemple du cours (Alice, Bob, Chloé) dans Kafka et Structured Streaming.
+Usage : bash lab4/flux.sh spark exemple.py lots      un micro-batch par lot, update mode
+        bash lab4/flux.sh spark exemple.py continu   la requête tourne ; un lot arrive toutes les 20 secondes, append mode
+&quot;&quot;&quot;
+import sys
+import time
+
+from pyspark.sql import functions as F
+
+from commun import KAFKA, session
+
+MODE = sys.argv[1]
+spark = session(&quot;lab4-exemple&quot;, partitions=1)
+TOPIC, CK = f&quot;exemple-{int(time.time())}&quot;, f&quot;file:///tmp/exemple-{int(time.time())}&quot;
+FORMAT = &quot;user string, event_type string, t string&quot;
+LOTS = [
+    [(&quot;Alice&quot;, &quot;view&quot;, &quot;10:03&quot;), (&quot;Bob&quot;, &quot;cart&quot;, &quot;10:05&quot;), (&quot;Alice&quot;, &quot;view&quot;, &quot;10:07&quot;), (&quot;Bob&quot;, &quot;purchase&quot;, &quot;10:09&quot;), (&quot;Alice&quot;, &quot;cart&quot;, &quot;10:12&quot;)],
+    [(&quot;Alice&quot;, &quot;view&quot;, &quot;10:24&quot;), (&quot;Alice&quot;, &quot;view&quot;, &quot;10:08&quot;), (&quot;Bob&quot;, &quot;purchase&quot;, &quot;10:09&quot;)],
+    [(&quot;Alice&quot;, &quot;view&quot;, &quot;10:31&quot;), (&quot;Alice&quot;, &quot;view&quot;, &quot;10:09&quot;), (&quot;Alice&quot;, &quot;view&quot;, &quot;10:13&quot;)],
+    [(&quot;Chloé&quot;, &quot;view&quot;, &quot;11:15&quot;)],
+    [(&quot;Chloé&quot;, &quot;view&quot;, &quot;11:20&quot;)]]
+
+
+def ecrire(numero):
+    &quot;&quot;&quot;Écrit un lot d&#x27;événements dans le topic.&quot;&quot;&quot;
+    lot = LOTS[numero - 1]
+    (spark.createDataFrame(lot, FORMAT).coalesce(1).select(F.to_json(F.struct(&quot;user&quot;, &quot;event_type&quot;, &quot;t&quot;)).alias(&quot;value&quot;))
+     .write.format(&quot;kafka&quot;).option(&quot;kafka.bootstrap.servers&quot;, KAFKA).option(&quot;topic&quot;, TOPIC).save())
+    print(f&quot;lot {numero} écrit : &quot; + &quot;, &quot;.join(&quot; &quot;.join(e) for e in lot), flush=True)
+
+
+def afficher(df, batch_id):
+    &quot;&quot;&quot;Appelée à chaque micro-batch : affiche les lignes que la requête écrit.&quot;&quot;&quot;
+    lignes = [f&quot;{r[&#x27;user&#x27;]} [{r[&#x27;debut&#x27;]}, {r[&#x27;fin&#x27;]}) = {r[&#x27;count&#x27;]}&quot; for r in df.orderBy(&quot;user&quot;, &quot;debut&quot;).collect()]
+    print(f&quot;  micro-batch {batch_id} écrit : &quot; + (&quot; ; &quot;.join(lignes) or &quot;aucune ligne&quot;), flush=True)
+
+
+def watermark(p):
+    w = p[&quot;eventTime&quot;].get(&quot;watermark&quot;, &quot;&quot;) if &quot;eventTime&quot; in p else &quot;&quot;
+    return &quot;aucun&quot; if (not w or w.startswith(&quot;1970&quot;)) else w[11:16]
+
+
+ecrire(1)
+ev = (spark.readStream.format(&quot;kafka&quot;).option(&quot;kafka.bootstrap.servers&quot;, KAFKA)
+      .option(&quot;subscribe&quot;, TOPIC).option(&quot;startingOffsets&quot;, &quot;earliest&quot;).load()
+      .select(F.from_json(F.col(&quot;value&quot;).cast(&quot;string&quot;), FORMAT).alias(&quot;e&quot;)).select(&quot;e.*&quot;)
+      .withColumn(&quot;event_time&quot;, F.to_timestamp(F.concat(F.lit(&quot;2019-10-02 &quot;), &quot;t&quot;))))
+heure = lambda col: F.date_format(col, &quot;HH:mm&quot;)
+
+# À COMPLÉTER (1) : watermark sur event_time, seuil de 10 minutes
+avec_watermark = ev.___
+# À COMPLÉTER (2) : tumbling window de 10 minutes sur event_time
+fenetres = (avec_watermark.groupBy(___.alias(&quot;f&quot;), &quot;user&quot;)
+            .count().select(&quot;user&quot;, heure(&quot;f.start&quot;).alias(&quot;debut&quot;), heure(&quot;f.end&quot;).alias(&quot;fin&quot;), &quot;count&quot;))
+
+if MODE == &quot;lots&quot;:      # un lancement de la requête par lot : chaque lot est lu en un seul micro-batch
+    for numero in range(1, len(LOTS) + 1):
+        if numero &gt; 1:
+            ecrire(numero)
+        q = (fenetres.writeStream.outputMode(&quot;update&quot;).foreachBatch(afficher)
+             .option(&quot;checkpointLocation&quot;, CK).trigger(once=True).start())
+        q.awaitTermination()
+        print(f&quot;  watermark utilisé par ce micro-batch : {watermark(q.lastProgress)}&quot;, flush=True)
+else:                   # la requête tourne sans arrêt : Spark forme lui-même les micro-batches
+    q = fenetres.writeStream.outputMode(&quot;append&quot;).foreachBatch(afficher).option(&quot;checkpointLocation&quot;, CK).start()
+    time.sleep(30)
+    for numero in range(2, len(LOTS) + 1):
+        ecrire(numero)
+        time.sleep(20)
+    print(&quot;Compte rendu des micro-batches exécutés :&quot;)
+    for p in q.recentProgress:
+        if &quot;addBatch&quot; in p[&quot;durationMs&quot;]:
+            print(f&quot;  micro-batch {p[&#x27;batchId&#x27;]} : {p[&#x27;numInputRows&#x27;]} événement(s) lu(s), watermark utilisé : {watermark(p)}&quot;)
+    q.stop()
+spark.stop()</code></pre></div>
+<h3>Un micro-batch par lot</h3>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh spark exemple.py lots</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir, pour chaque lot, les événements écrits, les lignes que le micro-batch écrit, puis le watermark utilisé. Les watermarks sont ceux du cours : aucun, 10:02, 10:14, 10:21, 11:05. La dernière valeur écrite pour chaque fenêtre d'Alice est celle du cours : 3, 2, 1 et 1.</span></div>
+<p>Deux points de lecture. Spark numérote ses micro-batches à partir de 0 : le lot 1 du cours est le micro-batch 0. La requête est en <strong>update mode</strong> : chaque micro-batch n'écrit que les fenêtres qu'il a modifiées. La fenêtre [10:00, 10:10) d'Alice est donc écrite deux fois, avec 2 puis 3.</p>
+<div class="reflect"><label for="r2"><span class="rn">R2</span>Même requête (fenêtres de 10 minutes, seuil de 10 minutes), nouveaux événements d'un seul utilisateur. Micro-batch 1 : 9:41, 9:47, 9:58. Micro-batch 2 : 10:06, 9:44, 9:51. Micro-batch 3 : 9:49, 9:53. Calculez à la main le watermark utilisé par les micro-batches 2 et 3. Pour les événements de 9:44, 9:49 et 9:53, dites s'ils sont comptés ou écartés, en comparant la fin de leur fenêtre au watermark. Donnez le compte final de la fenêtre [9:40, 9:50).</label><textarea id="r2" data-label="R2 — watermark à la main"></textarea><div class="saved"></div></div>
+<h3>La requête tourne sans arrêt</h3>
+<p>Dans le mode précédent, la requête était relancée pour chaque lot. En production, elle tourne sans arrêt et Spark forme lui-même les micro-batches. Le mode <code class="i">continu</code> fait cela : la requête démarre, puis un lot est écrit toutes les 20 secondes. Elle est en <strong>append mode</strong> : une fenêtre n'est écrite qu'une fois, quand le watermark a dépassé sa fin.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh spark exemple.py continu</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir, pendant environ deux minutes, les lots écrits et les lignes écrites par chaque micro-batch, puis un compte rendu : pour chaque micro-batch, le nombre d'événements lus et le watermark utilisé.</span></div>
+<p>Lisez le compte rendu. Certains micro-batches n'ont lu aucun événement : quand le watermark a avancé et qu'une fenêtre peut sortir, Spark lance un micro-batch sans données pour l'écrire. Regardez aussi comment chaque lot a été lu : en un micro-batch, ou en plusieurs. Ce découpage dépend de l'instant où Spark regarde le topic : il peut changer d'une exécution à l'autre, et d'un étudiant à l'autre.</p>
+<div class="reflect"><label for="r3"><span class="rn">R3</span>D'après votre compte rendu : quels micro-batches n'ont lu aucun événement, et qu'ont-ils écrit ? Le lot 2 a-t-il été lu en un ou en plusieurs micro-batches ? Quelle valeur obtenez-vous pour la fenêtre [10:00, 10:10) d'Alice : 3, comme par lots, ou une autre ? Expliquez-la avec le watermark utilisé par le micro-batch qui a lu l'événement de 10:08. Qu'en concluez-vous sur un résultat calculé en flux avec un watermark ?</label><textarea id="r3" data-label="R3 — exécution continue observée"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q2" data-answer="c"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">En append mode, avec un seuil de 10 minutes, quand la fenêtre [10:00, 10:10) est-elle écrite ?</p><button class="opt" type="button" data-v="a">Dès qu'elle reçoit son premier événement</button><button class="opt" type="button" data-v="b">Dès qu'un événement d'event time 10:10 a été lu</button><button class="opt" type="button" data-v="c">Quand le watermark atteint 10:10, donc après la lecture d'un événement d'event time 10:20 ou plus</button><div class="fb" data-ok="Exact : la fenêtre sort quand plus aucun événement ne peut y être compté, c'est-à-dire quand W atteint sa fin. W = plus grand event time lu moins 10 minutes." data-ko="Non : en append mode, une fenêtre sort une seule fois, quand le watermark a atteint sa fin. Il faut donc avoir lu un événement de 10:20 ou plus."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 3 ============ -->
+  <section class="section" data-sec="3" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">3</span><span class="sec-title">Sessionization et paniers abandonnés</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>20 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 4 : partie 4 (state, session window).</p>
+<p><strong>Pourquoi cette étape.</strong> Un panier abandonné n'est pas un événement : c'est une session qui contient une mise au panier et qui se termine sans achat. Il faut donc regrouper les événements de chaque utilisateur en sessions, et savoir quand une session est terminée.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · une <strong>session window</strong> regroupe les événements d'un utilisateur tant qu'ils se suivent à moins d'un <strong>gap</strong>. Avec un gap de 30 minutes, la session d'Alice va de 10:03 à 11:01 : son dernier événement est à 10:31, et la session se ferme 30 minutes plus tard. Elle compte 8 événements. Spark garde chaque session ouverte dans son <strong>state</strong>. Il l'écrit et l'oublie quand le watermark a dépassé sa fin. En Spark 3.2.4, une requête avec <code class="i">session_window</code> sur un flux exige un watermark et l'append mode.</div></div>
+<p>La requête lit le topic par micro-batches de 20 000 événements au plus (option <code class="i">maxOffsetsPerTrigger</code>), avec un watermark de 10 minutes et un gap de 30 minutes. Ces réglages sont dans <code class="i">commun.py</code> (<code class="i">SEUIL</code>, <code class="i">GAP</code>, <code class="i">PAR_BATCH</code>). Chaque session fermée est écrite dans un dossier Parquet.</p>
+<div class="note info"><i class="ti ti-pencil" aria-hidden="true"></i><div><strong>À vous de jouer</strong> · complétez les deux lignes marquées <code class="i">___</code>. (1) La session window du <code class="i">groupBy</code> : fonction <code class="i">F.session_window(colonne, gap)</code>, avec la constante <code class="i">GAP</code>. (2) La condition SQL d'un panier abandonné, entre guillemets : au moins un <code class="i">cart</code> et aucun <code class="i">purchase</code>, avec les colonnes <code class="i">n_cart</code> et <code class="i">n_purchase</code>.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab4/sessions.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 4, section 3 — sessionization en flux et paniers abandonnés.
+Usage : bash lab4/flux.sh spark sessions.py NOM      sortie : lab4/donnees/NOM, checkpoint : lab4/donnees/NOM_ckpt
+&quot;&quot;&quot;
+import shutil
+import sys
+
+from pyspark.sql import functions as F
+
+from commun import GAP, LOCAL, SEUIL, chemin, cout, lire_topic, nombre, session, suivre
+
+def sessions_en_flux(spark):
+    &quot;&quot;&quot;Une ligne par session fermée : utilisateur, début, fin, nombre d&#x27;événements, de cart et de purchase.&quot;&quot;&quot;
+    evenements = lire_topic(spark)                 # le flux : un événement par ligne
+    # À COMPLÉTER (1), dans le groupBy : session window sur event_time, de gap GAP
+    return (evenements.withWatermark(&quot;event_time&quot;, SEUIL)
+            .groupBy(___.alias(&quot;s&quot;), &quot;user_id&quot;)
+            .agg(F.count(&quot;*&quot;).alias(&quot;n&quot;),
+                 F.sum((F.col(&quot;event_type&quot;) == &quot;cart&quot;).cast(&quot;int&quot;)).alias(&quot;n_cart&quot;),
+                 F.sum((F.col(&quot;event_type&quot;) == &quot;purchase&quot;).cast(&quot;int&quot;)).alias(&quot;n_purchase&quot;))
+            .select(&quot;user_id&quot;, F.col(&quot;s.start&quot;).alias(&quot;debut&quot;), F.col(&quot;s.end&quot;).alias(&quot;fin&quot;), &quot;n&quot;, &quot;n_cart&quot;, &quot;n_purchase&quot;))
+
+
+# À COMPLÉTER (2) : condition SQL sur n_cart et n_purchase, entre guillemets
+PANIER_ABANDONNE = ___
+
+
+if __name__ == &quot;__main__&quot;:
+    nom = sys.argv[1]
+    for dossier in (nom, nom + &quot;_ckpt&quot;):           # on repart de zéro : sortie et checkpoint effacés
+        shutil.rmtree(f&quot;{LOCAL}/{dossier}&quot;, ignore_errors=True)
+    spark = session(&quot;lab4-sessions&quot;)
+    q = (sessions_en_flux(spark).writeStream.outputMode(&quot;append&quot;)
+         .format(&quot;parquet&quot;).option(&quot;path&quot;, chemin(nom))
+         .option(&quot;checkpointLocation&quot;, chemin(nom + &quot;_ckpt&quot;)).start())
+    cout(suivre(q))
+    s = spark.read.parquet(chemin(nom))
+    print(f&quot;Sessions écrites : {nombre(s.count())} ; paniers abandonnés : {nombre(s.where(PANIER_ABANDONNE).count())}&quot;)
+    for r in s.where(PANIER_ABANDONNE).orderBy(&quot;debut&quot;, &quot;user_id&quot;).limit(3).collect():
+        print(f&quot;  utilisateur {r[&#x27;user_id&#x27;]} : de {r[&#x27;debut&#x27;]:%H:%M:%S} à {r[&#x27;fin&#x27;]:%H:%M:%S}, {r[&#x27;n&#x27;]} événements, {r[&#x27;n_cart&#x27;]} cart&quot;)
+    spark.stop()</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh spark sessions.py s3</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir une ligne tous les 10 micro-batches (lignes lues, durée, watermark utilisé, taille du state), quatre lignes <code class="i">[coût]</code>, puis 221 645 sessions écrites, dont 3 973 paniers abandonnés, et trois exemples. Si vous trouvez un autre nombre de paniers, revoyez votre condition.</span></div>
+<p>Lisez les lignes des micro-batches : le watermark avance avec l'event time des données, pas avec l'horloge de votre machine. La journée entière est traitée en une minute environ. Le dernier micro-batch n'a lu aucune ligne : il écrit les sessions que l'événement de fin a permis de fermer.</p>
+<h3>Le flux a-t-il tout compté ?</h3>
+<p>Le script <code class="i">controle.py</code> est fourni. Il recalcule d'abord les sessions en batch, sur la journée entière et sans watermark : c'est la référence. Il compare ensuite la sortie du flux à cette référence.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh spark controle.py reference</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh spark controle.py sessions s3</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir deux lignes de même forme, <code class="i">Flux</code> puis <code class="i">Batch</code> (sessions, paniers abandonnés, événements comptés), puis le nombre d'événements que le flux a lus sans les compter, puis le nombre de sessions identiques et propres à chaque côté.</span></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · relevez dans les lignes <code class="i">[coût]</code> la durée moyenne d'un micro-batch (latency), le débit (throughput) et la taille maximale du state.</div></div>
+<div class="reflect"><label for="r4"><span class="rn">R4</span>Reportez le nombre de sessions et de paniers abandonnés en flux et en batch, et le nombre d'événements lus par le flux sans être comptés. Parmi les trois groupes du rejeu (à l'heure, 5 minutes, 45 minutes de retard), lequel peut être écarté, et pourquoi pas tous ses événements ? Le flux compte moins d'événements que le batch : expliquez comment il peut pourtant trouver des sessions que le batch n'a pas.</label><textarea id="r4" data-label="R4 — écart entre flux et batch"></textarea><div class="saved"></div></div>
+<div class="reflect"><label for="r5"><span class="rn">R5</span>Un utilisateur met un produit au panier à 14:00, puis ne fait plus rien. À partir de quel event time lu par Spark sa session peut-elle sortir comme panier abandonné ? Ce délai convient-il pour relancer le client ? Comparez ensuite la taille maximale du state au nombre de sessions de la journée : qu'est-ce qui permet à Spark d'oublier les autres ?</label><textarea id="r5" data-label="R5 — délai de détection et state"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q3" data-answer="c"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Le dernier événement d'une session est à 14:00 (gap de 30 minutes, seuil de 10 minutes). Quand la session est-elle écrite ?</p><button class="opt" type="button" data-v="a">À 14:00, dès son dernier événement</button><button class="opt" type="button" data-v="b">Dès qu'un événement d'event time 14:30 a été lu</button><button class="opt" type="button" data-v="c">Quand le watermark atteint 14:30, donc après la lecture d'un événement d'event time 14:40 ou plus</button><div class="fb" data-ok="Exact : la session finit à 14:30 ; elle sort quand le watermark atteint cette fin. Il faut avoir lu un événement de 14:40 ou plus." data-ko="Non : la fin de la session est 14:30 (dernier événement + gap) ; la session sort quand le watermark, en retard de 10 minutes sur les données, atteint 14:30."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 4 ============ -->
+  <section class="section" data-sec="4" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">4</span><span class="sec-title">Panne et reprise sur checkpoint</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>20 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 4 : partie 5 (checkpoint, recovery, idempotent sink).</p>
+<p><strong>Pourquoi cette étape.</strong> Une requête en flux tourne des jours : elle s'arrêtera un jour au mauvais moment. Un panier écrit deux fois, c'est un client relancé deux fois. Il faut donc voir ce que Spark fait après une panne, et ce qui dépend de vous.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · le <strong>checkpoint</strong> est un dossier où Spark note sa progression. Avant de traiter le micro-batch N, il écrit <code class="i">offsets/N</code> : les offsets Kafka où ce micro-batch s'arrête. Quand le micro-batch est traité et sa sortie écrite, il écrit <code class="i">commits/N</code>. Le state y est aussi sauvegardé. À la relance (<strong>recovery</strong>), Spark rejoue le micro-batch qui a un fichier dans <code class="i">offsets/</code> mais pas dans <code class="i">commits/</code> : mêmes offsets, même state de départ. Sa sortie est donc écrite une seconde fois. Un sink <strong>idempotent</strong> donne le même contenu quand on lui écrit deux fois le même micro-batch.</div></div>
+<div class="note info"><i class="ti ti-id" aria-hidden="true"></i><div><strong>Votre micro-batch de panne</strong> : dans les commandes de cette section, remplacez <code class="i">PANNE</code> par 10 + votre numéro dans la liste de la classe (numéro 7 : <code class="i">PANNE</code> = 17). Vos mesures sont les vôtres.</div></div>
+<p>Le script <code class="i">reprise.py</code> reprend la requête de la section 3 (il l'importe de <code class="i">sessions.py</code>). Il écrit chaque micro-batch avec <code class="i">foreachBatch</code> : Spark appelle la fonction <code class="i">ecrire</code> avec les sessions fermées par le micro-batch et son numéro, <code class="i">batch_id</code>, qui commence à 0. Au micro-batch <code class="i">PANNE</code>, juste après l'écriture, le programme se tue. Créez le script tel quel : la ligne à compléter ne sert qu'au second essai.</p>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab4/reprise.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 4, section 4 — panne pendant un micro-batch, puis reprise sur le checkpoint.
+Usage : bash lab4/flux.sh spark reprise.py SINK NOM PANNE      SINK : append ou idempotent ; PANNE : numéro du micro-batch
+Premier lancement : panne au micro-batch PANNE. Relancez la même commande : la requête reprend sur son checkpoint.
+&quot;&quot;&quot;
+import os
+import shutil
+import sys
+
+from commun import LOCAL, chemin, cout, nombre, session, suivre
+from sessions import sessions_en_flux
+
+SINK, NOM, PANNE = sys.argv[1], sys.argv[2], int(sys.argv[3])
+MARQUE = f&quot;{LOCAL}/{NOM}.panne&quot;                   # ce fichier existe : la panne a déjà eu lieu
+if not os.path.exists(MARQUE):                     # premier lancement : on repart de zéro
+    for dossier in (NOM, NOM + &quot;_ckpt&quot;):
+        shutil.rmtree(f&quot;{LOCAL}/{dossier}&quot;, ignore_errors=True)
+
+
+def ecrire(df, batch_id):
+    &quot;&quot;&quot;Appelée à chaque micro-batch avec les sessions fermées (df) et le numéro du micro-batch (batch_id).&quot;&quot;&quot;
+    if SINK == &quot;append&quot;:
+        df.write.mode(&quot;append&quot;).parquet(chemin(NOM))          # ajoute des fichiers au dossier de sortie
+    else:
+        # À COMPLÉTER : écriture idempotente, dans chemin(NOM)
+        df.write.___
+    if batch_id == PANNE and not os.path.exists(MARQUE):
+        open(MARQUE, &quot;w&quot;).write(str(batch_id))
+        print(f&quot;PANNE : arrêt brutal après l&#x27;écriture du micro-batch {batch_id}, avant son commit.&quot;, flush=True)
+        os._exit(1)                                            # le programme meurt sans rien fermer
+
+
+spark = session(&quot;lab4-reprise&quot;)
+q = (sessions_en_flux(spark).writeStream.outputMode(&quot;append&quot;).foreachBatch(ecrire)
+     .option(&quot;checkpointLocation&quot;, chemin(NOM + &quot;_ckpt&quot;)).start())
+cout(suivre(q))
+print(f&quot;Lignes dans {NOM} : {nombre(spark.read.parquet(chemin(NOM)).count())}&quot;)
+spark.stop()</code></pre></div>
+<h3>Premier essai : écriture en mode append</h3>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh spark reprise.py append s4a PANNE</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir <code class="i">PANNE : arrêt brutal après l'écriture du micro-batch</code> suivi de votre numéro de micro-batch. Des lignes d'erreur de Spark peuvent suivre : le programme a été tué.</span></div>
+<p>Regardez ce que la panne a laissé dans le checkpoint :</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>ls lab4/donnees/s4a_ckpt/offsets lab4/donnees/s4a_ckpt/commits</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>cat lab4/donnees/s4a_ckpt/offsets/PANNE</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir la liste des fichiers de <code class="i">commits</code> puis de <code class="i">offsets</code>, nommés par numéro de micro-batch. Le fichier affiché ensuite se termine par une ligne de la forme <code class="i">{"rees46-j2":{"2":…,"1":…,"0":…}}</code> : un nombre par partition.</span></div>
+<div class="reflect"><label for="r6"><span class="rn">R6</span>D'après vos fichiers : quel est le plus grand numéro dans <code class="i">offsets/</code>, et dans <code class="i">commits/</code> ? Qu'en déduit Spark à la relance ? Que représentent les trois nombres de la dernière ligne de <code class="i">offsets/PANNE</code>, et pourquoi suffisent-ils à relire exactement les mêmes événements ?</label><textarea id="r6" data-label="R6 — lecture du checkpoint"></textarea><div class="saved"></div></div>
+<p>Relancez la même commande. Le fichier <code class="i">lab4/donnees/s4a.panne</code> indique au script que la panne a déjà eu lieu : cette fois, il va au bout.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh spark reprise.py append s4a PANNE</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir la requête reprendre à votre micro-batch de panne (première ligne affichée), aller jusqu'au micro-batch 60, puis le nombre de lignes dans <code class="i">s4a</code>.</span></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh spark controle.py doublons s4a s3</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir le nombre de lignes et de lignes distinctes de <code class="i">s4a</code>, les 221 645 lignes de <code class="i">s3</code> (la sortie sans panne de la section 3), puis le nombre de lignes en double, absentes et en trop.</span></div>
+<h3>Second essai : écriture idempotente</h3>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · écrire le micro-batch N dans un sous-dossier qui porte son numéro, en remplaçant ce qui s'y trouve : si le micro-batch est rejoué, sa seconde écriture remplace la première.</div></div>
+<div class="note info"><i class="ti ti-pencil" aria-hidden="true"></i><div><strong>À vous de jouer</strong> · dans <code class="i">reprise.py</code>, complétez la ligne marquée <code class="i">___</code> : le mode d'écriture qui remplace, puis <code class="i">.parquet(…)</code> vers le sous-dossier <code class="i">batch_id=</code> suivi du numéro du micro-batch, dans <code class="i">chemin(NOM)</code>. Puis lancez deux fois la commande : la première s'arrête sur la panne, la seconde reprend.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh spark reprise.py idempotent s4b PANNE</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh spark reprise.py idempotent s4b PANNE</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh spark controle.py doublons s4b s3 PANNE</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir les mêmes lignes de comparaison pour <code class="i">s4b</code>, puis le nombre de lignes écrites par votre micro-batch de panne.</span></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · le coût d'une panne se compte ici en lignes en double : relevez-le pour <code class="i">s4a</code> et pour <code class="i">s4b</code>.</div></div>
+<div class="reflect"><label for="r7"><span class="rn">R7</span>Combien de lignes en double dans <code class="i">s4a</code>, et dans <code class="i">s4b</code> ? Comparez le premier nombre aux lignes écrites par votre micro-batch de panne. Expliquez d'où viennent les doublons de <code class="i">s4a</code>, pourquoi aucune ligne ne manque, et pourquoi la même panne ne laisse aucun doublon dans <code class="i">s4b</code>.</label><textarea id="r7" data-label="R7 — doublons après la panne"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q4" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">La panne a lieu après l'écriture du micro-batch 20, avant son commit. Que fait Spark à la relance ?</p><button class="opt" type="button" data-v="a">Il reprend au micro-batch 21 : la sortie du micro-batch 20 est déjà écrite</button><button class="opt" type="button" data-v="b">Il rejoue le micro-batch 20 avec les mêmes offsets : <code class="i">offsets/20</code> existe, <code class="i">commits/20</code> n'existe pas</button><button class="opt" type="button" data-v="c">Il relit le topic depuis le début</button><div class="fb" data-ok="Exact : Spark ne sait pas que la sortie a été écrite. Sans commit, il rejoue le micro-batch, sur les mêmes événements." data-ko="Non : un micro-batch sans fichier dans commits/ est rejoué, avec les offsets notés avant la panne. Spark ne repart ni du début ni du micro-batch suivant."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 5 ============ -->
+  <section class="section" data-sec="5" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">5</span><span class="sec-title">Synthèse de la partie 1</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>8 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 4 : partie 5 (exactly-once de bout en bout).</p>
+<p><strong>Pourquoi cette étape.</strong> La question du lab avait deux moitiés. Vous avez les mesures pour répondre à la seconde : ne compter aucun panier deux fois après une panne.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · l'<strong>exactly-once de bout en bout</strong> demande trois choses : une source rejouable, un checkpoint, un sink idempotent. S'il en manque une, des doublons ou des pertes redeviennent possibles.</div></div>
+<p>Rassemblez vos résultats avant de répondre :</p>
+<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13.5px;margin:.6rem 0"><tr><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Exécution</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Sink</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Panne</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Lignes</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Lignes en double</th></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">s3</code></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">fichier Parquet</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">non</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">221 645</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">0</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">s4a</code></td><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">foreachBatch</code>, append</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">oui</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">à reporter</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">à reporter</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">s4b</code></td><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">foreachBatch</code>, par <code class="i">batch_id</code></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">oui</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">à reporter</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">à reporter</td></tr></table></div>
+<div class="reflect"><label for="r8"><span class="rn">R8</span>Pour votre pipeline de la section 4 (topic Kafka, <code class="i">reprise.py</code>), dites ce qui remplit concrètement chacune des trois conditions de l'exactly-once de bout en bout. Laquelle manquait dans <code class="i">s4a</code> ? Que se passerait-il si le dossier du checkpoint était effacé avant la relance ?</label><textarea id="r8" data-label="R8 — exactly-once dans le pipeline"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q5" data-answer="a"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Dans ce pipeline, laquelle des trois conditions dépend du code que vous avez écrit ?</p><button class="opt" type="button" data-v="a">Le sink idempotent : c'est la fonction passée à <code class="i">foreachBatch</code> qui décide comment écrire</button><button class="opt" type="button" data-v="b">La source rejouable : c'est le script qui conserve les messages</button><button class="opt" type="button" data-v="c">Le checkpoint : c'est le script qui écrit <code class="i">offsets/</code> et <code class="i">commits/</code></button><div class="fb" data-ok="Exact : Kafka conserve les messages, Spark tient le checkpoint ; l'écriture, elle, est à vous." data-ko="Non : Kafka garde les messages et Spark écrit le checkpoint. Ce qui dépend de vous est la manière d'écrire dans foreachBatch."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ RENDU PARTIE 1 ============ -->
+  <div class="final">
+    <h2>Rendre la partie 1</h2>
+    <p>Cliquez sur <strong>Envoyer la partie 1</strong> quand elle est terminée, au plus tard l'avant-veille du Lab 5. Vous pouvez renvoyer : seul le dernier envoi compte.</p>
+    <p style="font-size:12.5px;color:var(--muted)">Vos réponses sont enregistrées dans ce navigateur uniquement. Si vous changez de poste ou videz les données du navigateur, elles seront perdues : envoyez avant de fermer.</p>
+    <div class="btn-row">
+      <button class="btn primary" type="button" data-send="1"><i class="ti ti-send" aria-hidden="true"></i>Envoyer la partie 1</button>
+      <button class="btn ghost" type="button" data-export="1"><i class="ti ti-download" aria-hidden="true"></i>Télécharger une copie</button>
+    </div>
+    <div class="export-msg" id="exportmsg1" role="status"></div>
+  </div>
+
+  <div class="part-head"><h2>Partie 2 — Noter les sessions en flux</h2><p>environ 1 h · notée sur 8 · à rendre l'avant-veille du Lab 5. Elle se déverrouille quand la partie 1 est terminée.</p></div>
+
+  <!-- ============ SECTION 6 ============ -->
+  <section class="section" data-sec="6" data-part="2">
+    <button class="sec-head" type="button"><span class="sec-num">6</span><span class="sec-title">Streaming scoring avec le modèle du Lab 1</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>25 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 4 : partie 6 (latency et throughput, streaming scoring).</p>
+<p><strong>Pourquoi cette étape.</strong> Un panier abandonné n'est connu qu'après la fin de la session : le client est parti. Pour agir pendant la session, il faut une prédiction : donner à chaque session en cours une probabilité d'achat, dès ses premiers événements.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · le <strong>streaming scoring</strong> applique un modèle déjà entraîné aux données du flux. Le modèle est celui du Lab 1 : un <code class="i">PipelineModel</code> (random forest) qui donne la probabilité qu'une session se termine par un achat, d'après ses <strong>3 premiers événements</strong> : nombre de vues, de mises au panier, de produits, de catégories, prix moyen et maximal, durée, heure de début. Une session qui contient un achat dans ses 3 premiers événements n'est pas notée. Le modèle est fourni dans <code class="i">lab4/secours/lab1_modele</code>.</div></div>
+<p>La requête garde dans son state la liste des événements de chaque session (<code class="i">user_session</code>, l'identifiant de session de REES46). Elle est en <strong>update mode</strong> : à chaque micro-batch, elle passe à <code class="i">foreachBatch</code> les sessions qui ont reçu un événement. La fonction <code class="i">noter</code> garde celles qui ont au moins 3 événements, calcule les variables du Lab 1 sur les 3 premiers, applique le modèle et écrit le score. <code class="i">session_window</code> ne peut pas servir ici : il n'écrit une session qu'à sa fermeture.</p>
+<div style="margin:.7rem 0;line-height:2.4"><span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">topic Kafka</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">événements par session (state)</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">sessions modifiées</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">variables du Lab 1</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:var(--navy);color:#fff">modèle</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">scores</span></div>
+<div class="note info"><i class="ti ti-pencil" aria-hidden="true"></i><div><strong>À vous de jouer</strong> · complétez les deux lignes marquées <code class="i">___</code>. (1) La condition qui garde les sessions d'au moins <code class="i">K</code> événements : <code class="i">F.size(colonne)</code> donne la longueur d'une liste, et la liste s'appelle <code class="i">evs</code>. (2) L'écriture des scores, idempotente comme à la section 4.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab4/scoring.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 4, section 6 — streaming scoring : noter chaque session avec le modèle du Lab 1 pendant qu&#x27;elle se déroule.
+Usage : bash lab4/flux.sh spark scoring.py NOM      sortie : lab4/donnees/NOM/batch_id=…, checkpoint : lab4/donnees/NOM_ckpt
+&quot;&quot;&quot;
+import shutil
+import sys
+
+from pyspark.ml import PipelineModel
+from pyspark.sql import functions as F
+
+from commun import K, LOCAL, chemin, cout, lire_topic, nombre, session, suivre
+
+NOM = sys.argv[1]
+for dossier in (NOM, NOM + &quot;_ckpt&quot;):
+    shutil.rmtree(f&quot;{LOCAL}/{dossier}&quot;, ignore_errors=True)
+spark = session(&quot;lab4-scoring&quot;)
+modele = PipelineModel.load(&quot;file:///lab4/secours/lab1_modele&quot;)       # le PipelineModel du Lab 1 (random forest)
+proba = F.udf(lambda v: float(v[1]), &quot;double&quot;)                         # probabilité de la classe 1 : achat
+
+# State : pour chaque session, la liste de ses événements (ordre : 0 view, 1 cart, 2 purchase, comme au Lab 1)
+ordre = F.when(F.col(&quot;event_type&quot;) == &quot;view&quot;, 0).when(F.col(&quot;event_type&quot;) == &quot;cart&quot;, 1).otherwise(2)
+par_session = (lire_topic(spark).groupBy(&quot;user_session&quot;)
+               .agg(F.collect_list(F.struct(&quot;event_time&quot;, ordre.alias(&quot;ordre&quot;), &quot;product_id&quot;, &quot;event_type&quot;, &quot;category_id&quot;, &quot;price&quot;)).alias(&quot;evs&quot;)))
+
+
+def noter(df, batch_id):
+    &quot;&quot;&quot;df : les sessions modifiées par ce micro-batch. Variables du Lab 1 sur les K premiers événements, puis score.&quot;&quot;&quot;
+    # À COMPLÉTER (1), dans le where : au moins K événements dans la liste evs
+    e = (df.where(___).withColumn(&quot;n_total&quot;, F.size(&quot;evs&quot;))
+           .withColumn(&quot;e&quot;, F.expr(f&quot;slice(array_sort(evs), 1, {K})&quot;))
+           .where(&quot;NOT exists(e, x -&gt; x.event_type = &#x27;purchase&#x27;)&quot;))
+    x = e.select(&quot;user_session&quot;, &quot;n_total&quot;,
+                 F.expr(&quot;size(filter(e, x -&gt; x.event_type = &#x27;view&#x27;))&quot;).alias(&quot;n_vues&quot;),
+                 F.expr(&quot;size(filter(e, x -&gt; x.event_type = &#x27;cart&#x27;))&quot;).alias(&quot;n_paniers&quot;),
+                 F.expr(&quot;size(array_distinct(transform(e, x -&gt; x.product_id)))&quot;).alias(&quot;n_produits&quot;),
+                 F.expr(&quot;size(array_distinct(transform(e, x -&gt; x.category_id)))&quot;).alias(&quot;n_categories&quot;),
+                 F.expr(f&quot;aggregate(e, 0D, (a, x) -&gt; a + x.price) / {K}&quot;).alias(&quot;prix_moyen&quot;),
+                 F.expr(&quot;array_max(transform(e, x -&gt; x.price))&quot;).alias(&quot;prix_max&quot;),
+                 F.expr(f&quot;unix_timestamp(e[{K - 1}].event_time) - unix_timestamp(e[0].event_time)&quot;).alias(&quot;duree_s&quot;),
+                 F.expr(&quot;hour(e[0].event_time)&quot;).alias(&quot;heure_debut&quot;))
+    scores = modele.transform(x).select(&quot;user_session&quot;, &quot;n_total&quot;, proba(&quot;probability&quot;).alias(&quot;p_achat&quot;))
+    # À COMPLÉTER (2) : écriture idempotente, dans chemin(NOM)
+    scores.write.___
+
+
+# update mode : seules les sessions modifiées par le micro-batch passent dans foreachBatch
+q = (par_session.writeStream.outputMode(&quot;update&quot;)
+     .foreachBatch(noter).option(&quot;checkpointLocation&quot;, chemin(NOM + &quot;_ckpt&quot;)).start())
+cout(suivre(q))
+s = spark.read.parquet(chemin(NOM))
+print(f&quot;Lignes écrites : {nombre(s.count())} ; sessions notées : {nombre(s.select(&#x27;user_session&#x27;).distinct().count())}&quot;)
+spark.stop()</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh spark scoring.py s6</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir une ligne tous les 10 micro-batches, quatre lignes <code class="i">[coût]</code>, puis le nombre de lignes écrites et le nombre de sessions notées. L'exécution prend environ deux minutes.</span></div>
+<p>Lisez deux colonnes des lignes des micro-batches. Le watermark : la requête n'en a pas. Le state : comparez son évolution à celle de la section 3.</p>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · relevez la durée moyenne d'un micro-batch, le débit et la taille maximale du state.</div></div>
+<div class="reflect"><label for="r9"><span class="rn">R9</span>Comparez la latency et le throughput du scoring à ceux de la section 3. Citez deux causes de l'écart, visibles dans <code class="i">scoring.py</code>. Le scoring tiendrait-il si 20 000 événements arrivaient chaque seconde ? Justifiez avec vos mesures.</label><textarea id="r9" data-label="R9 — coût du scoring"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q6" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Pourquoi cette requête est-elle en update mode, et non en complete mode ?</p><button class="opt" type="button" data-v="a">Parce que le complete mode est interdit avec Kafka</button><button class="opt" type="button" data-v="b">Parce que le complete mode repasserait toutes les sessions de la journée à chaque micro-batch, et non les seules sessions modifiées</button><button class="opt" type="button" data-v="c">Parce que l'update mode supprime le state</button><div class="fb" data-ok="Exact : en update mode, seules les sessions touchées par le micro-batch sont notées de nouveau." data-ko="Non : le complete mode réécrit toute la result table à chaque micro-batch. Ici, il faudrait noter de nouveau toutes les sessions déjà vues."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 7 ============ -->
+  <section class="section" data-sec="7" data-part="2">
+    <button class="sec-head" type="button"><span class="sec-num">7</span><span class="sec-title">Accord avec le batch et taille du state</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>20 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 4 : partie 6 (streaming scoring), partie 4 (state).</p>
+<p><strong>Pourquoi cette étape.</strong> Un score calculé en flux n'a de valeur que s'il est celui que le modèle aurait donné en batch, avec toutes les données. Il faut le vérifier, et regarder ce que cette requête coûte en mémoire.</p>
+<p>Le mode <code class="i">scores</code> de <code class="i">controle.py</code> note les sessions en batch, sur la journée entière, avec le même modèle. Il compare ensuite, pour chaque session, le score batch au <strong>premier</strong> score écrit par le flux, puis au <strong>dernier</strong>.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh spark controle.py scores s6</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir quatre lignes : les sessions notées en batch et en flux, avec le nombre de lignes écrites par session ; les sessions notées des deux côtés ou d'un seul ; les sessions dont le premier score, puis le dernier, est égal au score batch ; les sessions notées dès leur 3<sup>e</sup> événement et l'écart maximal.</span></div>
+<p>Pour lire ces lignes, rappelez-vous deux choses. Une session est notée de nouveau à chaque micro-batch où elle reçoit un événement : elle peut avoir plusieurs lignes. Un micro-batch lit 20 000 événements d'un coup : une session peut y recevoir plusieurs événements, et n'être notée qu'après son 4<sup>e</sup> ou son 5<sup>e</sup>.</p>
+<div class="reflect"><label for="r10"><span class="rn">R10</span>Reportez le nombre de sessions dont le premier score diffère du score batch, et l'écart maximal. Le modèle ne regarde que les 3 premiers événements : expliquez ce qui peut changer ces 3 premiers événements entre deux micro-batches, et pourquoi le dernier score, lui, est égal au score batch. Expliquez de la même façon les sessions notées par le flux seul. Quel score utiliseriez-vous pour relancer un client, et quel risque acceptez-vous ?</label><textarea id="r10" data-label="R10 — premier et dernier score"></textarea><div class="saved"></div></div>
+<div class="reflect"><label for="r11"><span class="rn">R11</span>Comparez la taille maximale du state du scoring à celle de la section 3, et au nombre de sessions de la journée. Pourquoi ce state n'est-il jamais purgé ? Que devient-il après 30 jours de fonctionnement ? Proposez un remède, et dites ce qu'il fait perdre.</label><textarea id="r11" data-label="R11 — state jamais purgé"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q7" data-answer="c"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Une session a 3 événements après un micro-batch, puis en reçoit dans deux autres micro-batches. Combien de lignes de score a-t-elle ?</p><button class="opt" type="button" data-v="a">Une seule : un score par session</button><button class="opt" type="button" data-v="b">Deux</button><button class="opt" type="button" data-v="c">Trois : une par micro-batch qui l'a modifiée, à partir de son 3<sup>e</sup> événement</button><div class="fb" data-ok="Exact : en update mode, la session repasse dans foreachBatch à chaque micro-batch où elle change." data-ko="Non : la session est notée à chaque micro-batch où elle reçoit un événement, dès qu'elle en a 3 : trois micro-batches, trois lignes."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 8 ============ -->
+  <section class="section" data-sec="8" data-part="2">
+    <button class="sec-head" type="button"><span class="sec-num">8</span><span class="sec-title">Synthèse</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>15 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 4 : partie 6 (mesurer une requête en flux), conclusion.</p>
+<p><strong>Pourquoi cette étape.</strong> Vous avez deux requêtes pour la même question métier : l'une dit après coup, sans erreur, quels paniers ont été abandonnés ; l'autre dit pendant la session lesquels risquent de l'être. Il reste à choisir, mesures à l'appui.</p>
+<p>Rassemblez vos mesures :</p>
+<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13.5px;margin:.6rem 0"><tr><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Requête</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Latency (s par micro-batch)</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Throughput (lignes par seconde)</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">State maximal (lignes)</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Délai avant le résultat</th></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Sessions, section 3</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">à reporter</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">à reporter</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">à reporter</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">gap + seuil, après le dernier événement</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Scoring, section 6</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">à reporter</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">à reporter</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">à reporter</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">un micro-batch, après le 3<sup>e</sup> événement</td></tr></table></div>
+<div class="reflect"><label for="r12"><span class="rn">R12</span>Le responsable marketing veut relancer les paniers abandonnés pendant la journée, sans jamais envoyer deux fois le même message. Recommandez une solution : la ou les requêtes à mettre en production, le seuil du watermark, le sink, la taille des micro-batches. Appuyez chaque choix sur une de vos mesures (sections 3, 4, 6 et 7) et citez une limite de votre solution.</label><textarea id="r12" data-label="R12 — synthèse : recommandation"></textarea><div class="saved"></div></div>
+<h3>Arrêter l'environnement</h3>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab4/flux.sh arreter</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir <code class="i">Conteneur lab4-flux arrêté et supprimé.</code></span></div>
+<p>Le topic est perdu avec le conteneur ; vos fichiers de <code class="i">lab4/donnees/</code> restent dans le Codespace. Arrêtez ensuite le Codespace : page <code class="i">github.com/codespaces</code>, menu du Codespace, <em>Stop codespace</em>.</p>
+<div class="quiz" data-q="q8" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Laquelle de ces affirmations est vraie pour les deux requêtes du lab ?</p><button class="opt" type="button" data-v="a">Les deux oublient leur state grâce au watermark</button><button class="opt" type="button" data-v="b">Les deux reprennent après une panne grâce à leur checkpoint ; seule la requête des sessions borne son state</button><button class="opt" type="button" data-v="c">Aucune des deux ne peut être rejouée</button><div class="fb" data-ok="Exact : chaque requête a son checkpoint. Le watermark borne le state des sessions ; le scoring, sans watermark, garde toutes les sessions." data-ko="Non : les deux requêtes ont un checkpoint et lisent une source rejouable. En revanche, seule la requête des sessions a un watermark, donc un state borné."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION BONUS ============ -->
+  <section class="section bonus" data-sec="bonus">
+    <button class="sec-head" type="button"><span class="sec-num"><i class="ti ti-star" aria-hidden="true"></i></span><span class="sec-title">Pour aller plus loin (facultatif, non noté)</span><span class="sec-status">Facultatif</span></button>
+    <div class="sec-body">
+<p>Le seuil du watermark règle un compromis : plus il est grand, moins d'événements sont écartés, mais plus les sessions sortent tard et plus le state est gros.</p>
+<p>Dans <code class="i">lab4/commun.py</code>, remplacez la valeur de <code class="i">SEUIL</code> par <code class="i">"60 minutes"</code>, puis relancez les commandes <code class="i">bash lab4/flux.sh spark sessions.py s3</code> et <code class="i">bash lab4/flux.sh spark controle.py sessions s3</code>. Comparez aux mesures de la section 3 : événements non comptés, écart avec le batch, state maximal. Remettez ensuite <code class="i">"10 minutes"</code>.</p>
+    </div>
+  </section>
+
+  <!-- ============ RENDU PARTIE 2 ============ -->
+  <div class="final">
+    <h2>Rendre la partie 2</h2>
+    <p>Cliquez sur <strong>Envoyer la partie 2</strong> au plus tard l'avant-veille du Lab 5. Vérifiez que la partie 1 a bien été envoyée aussi.</p>
+    <p style="font-size:12.5px;color:var(--muted)">Vos réponses sont enregistrées dans ce navigateur uniquement. Si vous changez de poste ou videz les données du navigateur, elles seront perdues : envoyez avant de fermer.</p>
+    <div class="btn-row">
+      <button class="btn primary" type="button" data-send="2"><i class="ti ti-send" aria-hidden="true"></i>Envoyer la partie 2</button>
+      <button class="btn ghost" type="button" data-export="2"><i class="ti ti-download" aria-hidden="true"></i>Télécharger une copie</button>
+      <button class="btn danger" type="button" id="reset"><i class="ti ti-trash" aria-hidden="true"></i>Effacer mes réponses</button>
+    </div>
+    <div class="export-msg" id="exportmsg2" role="status"></div>
+  </div>
+  <div class="note info" style="margin-top:1.25rem"><i class="ti ti-lifebuoy" aria-hidden="true"></i><div>
+    <strong>En cas de problème</strong>
+    <ul style="margin:6px 0 0 18px">
+      <li><code class="i">NameError: name '___' is not defined</code> : une ligne « À COMPLÉTER » n'est pas remplie.</li>
+      <li><code class="i">Le conteneur est arrêté</code> ou <code class="i">No such container</code> : le Codespace a redémarré. Relancez <code class="i">bash lab4/flux.sh demarrer</code>, puis <code class="i">bash lab4/flux.sh spark rejeu.py</code> : le topic est perdu avec le conteneur, les fichiers de <code class="i">lab4/donnees/</code> sont conservés.</li>
+      <li><code class="i">Kafka ne répond pas</code> : relancez <code class="i">bash lab4/flux.sh demarrer</code>.</li>
+      <li>Le rejeu répond que le topic contient déjà des messages : la journée est déjà dans Kafka, passez à la suite. Pour recommencer le rejeu : <code class="i">bash lab4/flux.sh vider</code>, puis <code class="i">bash lab4/flux.sh spark rejeu.py</code>.</li>
+      <li><code class="i">Path does not exist</code> : la commande de l'étape précédente n'a pas été lancée, ou s'est arrêtée avant la fin.</li>
+      <li>Section 4 : la commande va au bout sans panne : la panne a déjà eu lieu pour ce nom de sortie. Pour recommencer l'essai : <code class="i">rm -rf lab4/donnees/s4a*</code> (ou <code class="i">s4b*</code>), puis relancez.</li>
+      <li>Archive incomplète : relancez <code class="i">python lab4/preparer_jour.py</code> : le téléchargement reprend où il s'était arrêté.</li>
+      <li><code class="i">docker: command not found</code> ou <code class="i">Cannot connect to the Docker daemon</code> : le Codespace n'a pas fini de démarrer, ou ce n'est pas celui du dépôt du cours. Attendez une minute, puis relancez.</li>
+      <li>Un script Spark s'arrête sur une erreur de mémoire : fermez les autres programmes et vérifiez que le Codespace a 4 cœurs et 16 Go.</li>
+    </ul>
+  </div></div>
+
+  <footer>ENSIAS · Big Data Analytics · BI&amp;A · 2026-2027</footer>
+</main>
+
+<script>
+(function(){
+  // Adresse du script Google fournie par l'enseignant (voir le guide enseignant)
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbwIGriq5SYt4FccF6Wh2qLGHvatUwBrD9V6FztLf00nsNja4cugPbmVPeUNeYM1wVoi/exec';
+  var TP = 'BDA_LAB4';
+  var TITRE_EXPORT = '# Lab 4 — Sessionization, paniers abandonnés et scoring en flux';
+  var KEY = 'ensias-bda-lab4-v1';
+  var TOTAL = 9;
+  var state = {done:[], quiz:{}, text:{}, nom:'', filiere:''};
+
+  function load(){ try{ var s = localStorage.getItem(KEY); if(s){ var p = JSON.parse(s); state = Object.assign(state, p); } }catch(e){} }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); return true; }catch(e){ return false; } }
+  load();
+
+  var sections = Array.prototype.slice.call(document.querySelectorAll('.section:not(.bonus)'));
+  var bonus = document.querySelector('.section.bonus');
+
+  function isDone(i){ return state.done.indexOf(i) !== -1; }
+  function unlocked(i){ return i === 0 || isDone(i-1); }
+
+  function refresh(){
+    sections.forEach(function(sec, i){
+      sec.classList.toggle('done', isDone(i));
+      sec.classList.toggle('locked', !unlocked(i));
+      var st = sec.querySelector('.sec-status');
+      st.textContent = isDone(i) ? 'Terminée' : (unlocked(i) ? 'À faire' : 'Verrouillée');
+      sec.querySelector('.sec-head').setAttribute('aria-expanded', sec.classList.contains('open') ? 'true' : 'false');
+      var btn = sec.querySelector('.done-btn');
+      var quizzes = sec.querySelectorAll('.quiz');
+      var allAnswered = Array.prototype.every.call(quizzes, function(q){ return state.quiz[q.dataset.q]; });
+      if(btn){
+        btn.disabled = !allAnswered || isDone(i);
+        btn.innerHTML = isDone(i) ? '<i class="ti ti-circle-check" aria-hidden="true"></i>Section terminée' : '<i class="ti ti-check" aria-hidden="true"></i>Section terminée';
+        var hint = sec.querySelector('.done-hint');
+        if(hint) hint.style.display = (allAnswered || isDone(i)) ? 'none' : 'block';
+      }
+    });
+    var n = state.done.length;
+    document.getElementById('pfill').style.width = Math.round(n / TOTAL * 100) + '%';
+    document.getElementById('plabel').textContent = n + ' / ' + TOTAL + ' sections terminées';
+  }
+
+  function openSection(sec){
+    sections.concat([bonus]).forEach(function(s){ if(s !== sec) s.classList.remove('open'); });
+    sec.classList.add('open');
+    refresh();
+  }
+
+  sections.forEach(function(sec, i){
+    sec.querySelector('.sec-head').addEventListener('click', function(){
+      if(!unlocked(i)) return;
+      if(sec.classList.contains('open')){ sec.classList.remove('open'); refresh(); }
+      else { openSection(sec); }
+    });
+    var btn = sec.querySelector('.done-btn');
+    if(btn) btn.addEventListener('click', function(){
+      if(!isDone(i)) state.done.push(i);
+      save();
+      sec.classList.remove('open');
+      if(sections[i+1]){ openSection(sections[i+1]); sections[i+1].scrollIntoView({behavior:'smooth', block:'start'}); }
+      refresh();
+    });
+  });
+  bonus.querySelector('.sec-head').addEventListener('click', function(){
+    if(bonus.classList.contains('open')) bonus.classList.remove('open'); else openSection(bonus);
+  });
+
+  // Questions de validation (réponse révélée après 3 s)
+  document.querySelectorAll('.quiz').forEach(function(q){
+    var id = q.dataset.q, answer = q.dataset.answer, fb = q.querySelector('.fb');
+    var opts = q.querySelectorAll('.opt');
+    function reveal(choice, instant){
+      opts.forEach(function(o){ o.disabled = true; if(o.dataset.v === choice) o.classList.add('chosen'); });
+      function show(){
+        opts.forEach(function(o){ if(o.dataset.v === answer) o.classList.add('right'); else if(o.dataset.v === choice) o.classList.add('wrong'); });
+        var ok = choice === answer;
+        fb.className = 'fb ' + (ok ? 'ok' : 'ko');
+        fb.textContent = ok ? fb.dataset.ok : fb.dataset.ko;
+        refresh();
+      }
+      if(instant) show();
+      else { fb.className = 'fb wait'; fb.textContent = 'Réponse enregistrée. Correction dans 3 secondes…'; setTimeout(show, 3000); }
+    }
+    opts.forEach(function(o){
+      o.addEventListener('click', function(){
+        if(state.quiz[id]) return;
+        state.quiz[id] = {choice:o.dataset.v, correct:o.dataset.v === answer};
+        save();
+        reveal(o.dataset.v, false);
+      });
+    });
+    if(state.quiz[id]) reveal(state.quiz[id].choice, true);
+  });
+
+  // Réponses écrites
+  document.querySelectorAll('.reflect textarea').forEach(function(t){
+    var info = t.parentNode.querySelector('.saved');
+    t.value = state.text[t.id] || '';
+    var timer;
+    t.addEventListener('input', function(){
+      state.text[t.id] = t.value;
+      clearTimeout(timer);
+      timer = setTimeout(function(){ info.textContent = save() ? 'Enregistré dans ce navigateur' : 'Enregistrement impossible : pensez à exporter vos réponses'; }, 400);
+    });
+  });
+
+  // Identité
+  var nom = document.getElementById('nom'), fil = document.getElementById('filiere');
+  nom.value = state.nom || ''; fil.value = state.filiere || '';
+  nom.addEventListener('input', function(){ state.nom = nom.value; save(); });
+  fil.addEventListener('change', function(){ state.filiere = fil.value; save(); });
+
+  // Boutons Copier
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click', function(){
+      var text = b.closest('.cmd').querySelector('pre').innerText.trim();
+      function done(){ b.classList.add('ok'); b.innerHTML = '<i class="ti ti-check" aria-hidden="true"></i>Copié'; setTimeout(function(){ b.classList.remove('ok'); b.innerHTML = '<i class="ti ti-copy" aria-hidden="true"></i>Copier'; }, 1600); }
+      if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
+      function fallback(){ var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); done(); }catch(e){} document.body.removeChild(ta); }
+    });
+  });
+
+  // Envoi et export par partie (Big Data Analytics) : partie 1 -> TP, partie 2 -> TP + '_P2'
+  function partieDe(p){
+    var secs = sections.filter(function(s){ return s.dataset.part === p; });
+    var faits = secs.filter(function(s){ return isDone(sections.indexOf(s)); }).length;
+    var qids = [], champs = [];
+    secs.forEach(function(s){
+      s.querySelectorAll('.quiz').forEach(function(q){ qids.push(q.dataset.q); });
+      s.querySelectorAll('.reflect textarea').forEach(function(t){ champs.push(t); });
+    });
+    var rep = qids.filter(function(k){ return state.quiz[k]; });
+    return {tp:(p === '1' ? TP : TP + '_P2'), secs:secs, faits:faits, champs:champs,
+      score:rep.filter(function(k){ return state.quiz[k].correct; }).length, repondues:rep.length};
+  }
+  document.querySelectorAll('[data-send]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var p = b.dataset.send, msg = document.getElementById('exportmsg' + p), P = partieDe(p);
+      if(!state.nom.trim()){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Indiquez votre nom en haut de la page avant d\'envoyer.'; nom.focus(); return; }
+      if(ENDPOINT.indexOf('http') !== 0){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Envoi non configuré par l\'enseignant : utilisez « Télécharger une copie ».'; return; }
+      var data = {tp:P.tp, date:new Date().toLocaleString('fr-FR'), nom:state.nom.trim(), filiere:'BI&A',
+        sections:P.faits + ' / ' + P.secs.length, score:P.score + ' / ' + P.repondues};
+      P.champs.forEach(function(t){ data[t.id.toUpperCase()] = (state.text[t.id] || '').trim(); });
+      b.disabled = true;
+      msg.style.color = 'var(--muted)'; msg.textContent = 'Envoi en cours…';
+      fetch(ENDPOINT, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(data)})
+        .then(function(){ msg.style.color = 'var(--success-text)'; msg.textContent = 'Partie ' + p + ' envoyée le ' + data.date + '.'; })
+        .catch(function(){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Échec de l\'envoi (connexion ?). Réessayez, ou téléchargez une copie et remettez-la à l\'enseignant.'; })
+        .then(function(){ b.disabled = false; });
+    });
+  });
+  document.querySelectorAll('[data-export]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var p = b.dataset.export, msg = document.getElementById('exportmsg' + p), P = partieDe(p);
+      if(!state.nom.trim()){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Indiquez votre nom en haut de la page avant d\'exporter.'; nom.focus(); return; }
+      var lines = [TITRE_EXPORT + ' — partie ' + p, '',
+        '- **Nom(s)** : ' + state.nom, '- **Export** : ' + new Date().toLocaleString('fr-FR'),
+        '- **Sections terminées** : ' + P.faits + ' / ' + P.secs.length,
+        '- **Questions de validation** : ' + P.score + ' bonne(s) réponse(s) sur ' + P.repondues + ' répondue(s)', '', '---', ''];
+      P.champs.forEach(function(t){ lines.push('## ' + t.dataset.label, '', (state.text[t.id] || '').trim() || '_(pas de réponse)_', ''); });
+      var blob = new Blob([lines.join('\n')], {type:'text/markdown;charset=utf-8'});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = P.tp + '_reponses_' + state.nom.trim().replace(/[^A-Za-z0-9À-ÿ]+/g, '_') + '.md';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      msg.style.color = 'var(--success-text)'; msg.textContent = 'Copie téléchargée sur votre ordinateur.';
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function(){
+    if(!confirm('Effacer toutes vos réponses et votre progression ? Cette action est définitive.')) return;
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    location.reload();
+  });
+
+  // Ouvrir la première section non terminée
+  var first = sections.find(function(s, i){ return !isDone(i) && unlocked(i); });
+  if(first) first.classList.add('open');
+  refresh();
+})();
+</script>
+</body>
+</html>

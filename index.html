@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big Data Analytics · Labs · ENSIAS</title>
+<meta name="description" content="Labs du cours Big Data Analytics, filière BI&amp;A, ENSIAS, 2026-2027.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23E8B84B'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%231E2761' font-family='serif'%3EBD%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1E2761;--gold:#E8B84B;--teal:#0f766e;--amber:#b45309;--bg:#f4f6ff;--card:#fff;--border:#dde3f5;--text:#1a2040;
+--muted:#5b6380;--soft:#eef1fb;--hero:#1E2761;--link:#1E2761;--cta:#1E2761;--cta-text:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1430;--card:#171d40;--border:#2a3363;--text:#e6e9f5;--muted:#a3abc9;
+--soft:#1e2550;--hero:#141a3c;--link:#E8B84B;--teal:#5eead4;--amber:#fcd34d;--cta:#E8B84B;--cta-text:#1E2761}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:12px}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.65;font-size:16px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:8px;background:var(--gold);color:#1E2761;padding:6px 12px;z-index:10}
+header.top{background:var(--hero);color:#fff}
+.bar{max-width:1040px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.logo{width:32px;height:32px;background:var(--gold);color:#1E2761;border-radius:8px;display:grid;place-items:center;font-family:'DM Serif Display',serif}
+.bar nav{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap}.bar nav a{color:#fff;text-decoration:none;font-size:14px;opacity:.85}
+.bar nav a:hover{opacity:1;text-decoration:underline}
+.hero{max-width:1040px;margin:0 auto;padding:28px 16px 36px}
+.hero p.kicker{color:var(--gold);font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+.hero h1{font-family:'DM Serif Display',serif;font-weight:400;font-size:clamp(28px,5vw,42px);line-height:1.15;margin:6px 0 10px}
+.hero p.lead{max-width:720px;opacity:.9}
+main{max-width:1040px;margin:0 auto;padding:28px 16px 48px}
+section{margin:0 0 40px}
+h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:clamp(22px,3.5vw,28px);margin-bottom:4px}
+h2::after{content:'';display:block;width:56px;height:3px;background:var(--gold);margin-top:6px}
+p,ul,ol{margin:10px 0}ul,ol{padding-left:22px}li{margin:6px 0}
+.carte{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:14px 0 20px}
+.carte li{margin:0}
+.carte a{display:block;text-decoration:none;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:8px;padding:5px 12px;font-size:14px;font-weight:600}
+.carte a.ouvert{border-left:4px solid var(--gold)}
+.carte a:not(.ouvert){color:var(--muted);border-style:dashed}
+.carte a:hover{border-color:var(--gold)}
+.labs{list-style:none;padding:0;display:grid;gap:14px}
+.lab{display:grid;grid-template-columns:48px 1fr;gap:4px 14px;margin:0;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px}
+.lab:not(.ouvert){border-style:dashed}
+.lab .num{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:'DM Serif Display',serif;font-size:22px;background:var(--soft);color:var(--muted)}
+.lab.ouvert .num{background:var(--gold);color:#1E2761}
+.lab .ch{font-size:13.5px;color:var(--muted);margin:0}
+.lab h3{font-size:18px;line-height:1.35;margin:2px 0 0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.lab p{margin:6px 0}.lab .q{font-style:italic}
+.etat{font-size:12px;font-weight:700;letter-spacing:.04em;border-radius:99px;padding:2px 10px;border:1px solid currentColor;color:var(--muted)}
+.etat.ouvert{color:var(--teal)}.etat.preparation{color:var(--amber)}
+.infos{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:8px 0}
+.infos li{margin:0;font-size:13.5px;background:var(--soft);border:1px solid var(--border);border-radius:8px;padding:2px 10px}
+.cta{display:inline-block;margin-top:6px;font-weight:600;font-size:15px;background:var(--cta);color:var(--cta-text);text-decoration:none;border-radius:10px;padding:8px 16px}
+.cta:hover{text-decoration:underline}
+.card{margin-top:14px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 20px}
+footer{border-top:1px solid var(--border);color:var(--muted);font-size:14px}
+footer div{max-width:1040px;margin:0 auto;padding:18px 16px}
+@media (max-width:560px){.lab{grid-template-columns:1fr}.bar nav{margin-left:0}}
+@media print{.skip,.carte,.bar nav{display:none}header.top{background:#fff;color:#000}body{background:#fff;color:#000}.lab{break-inside:avoid}}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="top">
+  <div class="bar"><span class="logo" aria-hidden="true">BD</span><strong>Big Data Analytics · ENSIAS</strong><nav aria-label="Navigation principale"><a href="#labs">Labs</a><a href="#travail">Travailler et rendre</a><a href="https://github.com/yasseralami/bigdata_analytics">Dépôt GitHub</a></nav></div>
+  <div class="hero"><p class="kicker">Filière BI&amp;A · Cycle ingénieur · 3e année · 2026-2027</p>
+<h1>Big Data Analytics</h1>
+<p class="lead">Passer de la plateforme à la décision : exploiter les données à grande échelle, avec un coût maîtrisé et des résultats vérifiables.</p></div>
+</header>
+<main id="contenu">
+<section aria-labelledby="labs">
+  <h2 id="labs">Les labs</h2>
+  <p>Un lab par chapitre, sur 7 semaines. Les énoncés s'ouvrent au fil du cours.</p>
+  <ul class="carte" aria-label="Accès direct"><li><a class="preparation" href="#lab1">Lab 1</a></li><li><a class="ouvert" href="#lab2">Lab 2</a></li><li><a class="ouvert" href="#lab3">Lab 3</a></li><li><a class="ouvert" href="#lab4">Lab 4</a></li><li><a class="venir" href="#lab5">Lab 5</a></li><li><a class="venir" href="#lab6">Lab 6</a></li><li><a class="venir" href="#lab7">Lab 7</a></li></ul>
+  <ol class="labs">
+  <li class="lab preparation" id="lab1">
+  <span class="num" aria-hidden="true">1</span>
+  <div>
+    <p class="ch">Semaine 1 · Chapitre 1 — Analytique et apprentissage automatique distribués</p>
+    <h3>Lab 1 — Mono-nœud, distribué et prédiction d'achat avec MLlib <span class="etat preparation">En préparation</span></h3>
+    <p class="q">Faut-il un outil distribué, et comment y entraîner un modèle&nbsp;?</p>
+    <p><strong>Résultat :</strong> modèle de probabilité d'achat appliqué à tout l'historique.</p>
+    
+  </div></li>
+  <li class="lab ouvert" id="lab2">
+  <span class="num" aria-hidden="true">2</span>
+  <div>
+    <p class="ch">Semaine 2 · Chapitre 2 — Prévision de séries temporelles à grande échelle</p>
+    <h3>Lab 2 — Prévision hiérarchique des ventes <span class="etat ouvert">Énoncé disponible</span></h3>
+    <p class="q">Comment prévoir des milliers de séries cohérentes entre elles&nbsp;?</p>
+    <p><strong>Résultat :</strong> prévisions réconciliées, du produit au magasin.</p>
+    <p>Prévoir les 3 060 séries de ventes d'un magasin, mesurer l'erreur à chaque niveau, rendre les prévisions cohérentes, puis comparer un global model à des local models entraînés en parallèle.</p>
+    <ul class="infos" aria-label="Durée, environnement et données"><li>2 h 30 en tout : section 0 en séance, le reste à la maison</li><li>Codespace, 4 cœurs</li><li>M5, magasin CA_1</li></ul>
+    <a class="cta" href="lab2/lab2.html">Ouvrir le Lab 2</a>
+  </div></li>
+  <li class="lab ouvert" id="lab3">
+  <span class="num" aria-hidden="true">3</span>
+  <div>
+    <p class="ch">Semaine 3 · Chapitre 3 — Systèmes de recommandation à grande échelle</p>
+    <h3>Lab 3 — Recommandation : baselines, ALS, item-based et test A/B <span class="etat ouvert">Énoncé disponible</span></h3>
+    <p class="q">Que recommander, et comment prouver l'effet&nbsp;?</p>
+    <p><strong>Résultat :</strong> recommandation évaluée hors ligne, puis test A/B simulé.</p>
+    <p>Construire des listes de 10 produits pour les clients d'un site marchand, les évaluer hors ligne face à deux baselines, mesurer ce que le modèle recommande vraiment, puis simuler le test A/B qui tranche.</p>
+    <ul class="infos" aria-label="Durée, environnement et données"><li>2 h 30 en tout : sections 0 à 3 en séance, le reste à la maison</li><li>Codespace, 4 cœurs</li><li>REES46, 7 jours</li></ul>
+    <a class="cta" href="lab3/lab3.html">Ouvrir le Lab 3</a>
+  </div></li>
+  <li class="lab ouvert" id="lab4">
+  <span class="num" aria-hidden="true">4</span>
+  <div>
+    <p class="ch">Semaine 4 · Chapitre 4 — Analytique en flux</p>
+    <h3>Lab 4 — Sessionization, paniers abandonnés et scoring en flux <span class="etat ouvert">Énoncé disponible</span></h3>
+    <p class="q">Comment analyser la donnée à son arrivée&nbsp;?</p>
+    <p><strong>Résultat :</strong> paniers abandonnés et scoring en continu.</p>
+    <p>Rejouer une journée d'un site marchand dans Kafka, détecter les paniers abandonnés avec Structured Streaming, vérifier que le résultat survit à une panne, puis noter chaque session avec un modèle pendant qu'elle se déroule.</p>
+    <ul class="infos" aria-label="Durée, environnement et données"><li>2 h 30 en tout, à la maison</li><li>Codespace, 4 cœurs</li><li>REES46, 2 octobre 2019</li></ul>
+    <a class="cta" href="lab4/lab4.html">Ouvrir le Lab 4</a>
+  </div></li>
+  <li class="lab venir" id="lab5">
+  <span class="num" aria-hidden="true">5</span>
+  <div>
+    <p class="ch">Semaine 5 · Chapitre 5 — Analyse de réseaux et apprentissage sur graphes</p>
+    <h3>Lab 5 — Graphe de co-achat et GNN <span class="etat venir">À venir</span></h3>
+    <p class="q">Que révèlent les relations&nbsp;?</p>
+    <p><strong>Résultat :</strong> communautés de produits et liens prédits.</p>
+    
+  </div></li>
+  <li class="lab venir" id="lab6">
+  <span class="num" aria-hidden="true">6</span>
+  <div>
+    <p class="ch">Semaine 6 · Chapitre 6 — Analyse de données textuelles à grande échelle par grands modèles de langage</p>
+    <h3>Lab 6 — Classification et extraction d'avis clients par lots <span class="etat venir">À venir</span></h3>
+    <p class="q">Comment exploiter des millions de textes&nbsp;?</p>
+    <p><strong>Résultat :</strong> avis transformés en colonnes.</p>
+    
+  </div></li>
+  <li class="lab venir" id="lab7">
+  <span class="num" aria-hidden="true">7</span>
+  <div>
+    <p class="ch">Semaine 7 · Chapitre 7 — Agents d'IA pour l'analyse de données : architecture, sécurité et évaluation</p>
+    <h3>Lab 7 — Agent analyste sur les tables Gold <span class="etat venir">À venir</span></h3>
+    <p class="q">Un agent peut-il répondre de façon fiable aux questions métier&nbsp;?</p>
+    <p><strong>Résultat :</strong> agent évalué et sécurisé.</p>
+    
+  </div></li>
+  </ol>
+</section>
+<section aria-labelledby="travail">
+  <h2 id="travail">Travailler et rendre un lab</h2>
+  <div class="card"><ul>
+    <li><strong>Environnement :</strong> chaque énoncé indique le sien. Pour un Codespace, ouvrez le <a href="https://github.com/yasseralami/bigdata_analytics">dépôt du cours</a>, puis « Code », « Codespaces ». Gardez l'énoncé ouvert à côté.</li>
+    <li><strong>Deux parties :</strong> la partie 1 est notée sur 12, la partie 2 sur 8. La partie 2 se débloque quand la partie 1 est terminée.</li>
+    <li><strong>Réponses :</strong> elles sont enregistrées dans votre navigateur. Gardez le même navigateur et le même ordinateur pour tout le lab, et téléchargez une copie de secours à la fin de chaque partie.</li>
+    <li><strong>Rendu :</strong> à la date indiquée dans l'énoncé, avec le bouton d'envoi de chaque partie.</li>
+    <li><strong>Données :</strong> elles restent dans votre environnement de travail ; ne les ajoutez à aucun dépôt.</li>
+    <li><strong>À la fin :</strong> arrêtez votre Codespace sans le supprimer : un lab peut réutiliser les résultats d'un lab précédent.</li>
+  </ul></div>
+</section>
+</main>
+<footer><div>Big Data Analytics · BI&amp;A · ENSIAS, Université Mohammed V de Rabat · 2026-2027</div></footer>
+</body>
+</html>

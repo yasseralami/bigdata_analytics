@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 2 — Prévision hiérarchique des ventes | ENSIAS 2026-2027</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1E2761;--navy-dark:#141c4a;--gold:#E8B84B;--bg:#f4f6ff;--card:#fff;--border:#dde3f5;--text:#1a2040;--muted:#64748b;--hint:#94a3b8;--success-bg:#ecfdf5;--success-text:#065f46;--success-border:#6ee7b7;--danger-bg:#fef2f2;--danger-text:#991b1b;--danger-border:#fca5a5;--info-bg:#eff6ff;--info-text:#1e40af;--info-border:#93c5fd;--warn-bg:#fffbeb;--warn-text:#92400e;--warn-border:#fcd34d;--code-bg:#0f172a;--teal:#0f766e;--teal-bg:#e6f6f4}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6}
+a{color:var(--info-text)}
+.site-header{background:var(--navy);position:sticky;top:0;z-index:100;border-bottom:2px solid var(--gold)}
+.header-inner{max-width:900px;margin:0 auto;padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:54px}
+.header-left{display:flex;align-items:center;gap:10px}
+.header-logo{width:30px;height:30px;background:var(--gold);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:14px;color:var(--navy)}
+.header-title{font-size:13px;font-weight:600;color:#fff}
+.header-sub{font-size:10px;color:rgba(255,255,255,.55);margin-top:1px}
+.header-badge{font-size:10px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--gold);color:var(--navy)}
+.container{max-width:900px;margin:0 auto;padding:2rem 1.5rem 5rem}
+.lab-hero{background:linear-gradient(135deg,var(--navy) 0%,#1a3068 100%);border-radius:16px;padding:1.75rem;margin-bottom:1.25rem;position:relative;overflow:hidden}
+.lab-hero::after{content:'2';position:absolute;right:1.5rem;top:50%;transform:translateY(-50%);font-family:'DM Serif Display',serif;font-size:120px;color:rgba(255,255,255,.05);line-height:1;pointer-events:none}
+.lab-tag{font-size:11px;font-weight:600;color:var(--gold);margin-bottom:.6rem}
+.lab-title{font-family:'DM Serif Display',serif;font-size:clamp(20px,4vw,28px);color:#fff;margin-bottom:.5rem;font-weight:400}
+.lab-desc{font-size:13px;color:rgba(255,255,255,.75);line-height:1.7;max-width:580px;margin-bottom:1.1rem}
+.lab-meta{display:flex;gap:8px;flex-wrap:wrap}
+.meta-chip{display:flex;align-items:center;gap:5px;font-size:11px;color:rgba(255,255,255,.8);background:rgba(255,255,255,.08);padding:4px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.12)}
+.ident{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1rem 1.1rem;margin-bottom:1.25rem;display:grid;grid-template-columns:1fr 180px;gap:10px}
+.ident label{font-size:11px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px}
+.ident input,.ident select{width:100%;font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text)}
+.progress-wrap{margin-bottom:1.25rem}
+.progress-bar{background:var(--border);border-radius:99px;height:6px;overflow:hidden;margin-bottom:4px}
+.progress-fill{height:100%;width:0;background:var(--navy);border-radius:99px;transition:width .5s}
+.progress-label{font-size:11px;color:var(--muted);text-align:right}
+.intro-note{margin-bottom:1.25rem}
+.section{background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.section.locked{opacity:.55}
+.sec-head{display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer;user-select:none;width:100%;background:none;border:0;font:inherit;text-align:left;color:inherit}
+.sec-head:hover{background:var(--bg)}
+.section.locked .sec-head{cursor:not-allowed}
+.sec-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;background:var(--bg);color:var(--navy);border:1px solid var(--border)}
+.section.done .sec-num{background:var(--success-text);color:#fff;border-color:var(--success-text)}
+.section.open .sec-num{background:var(--navy);color:#fff;border-color:var(--navy)}
+.sec-title{font-size:14px;font-weight:600;flex:1;line-height:1.35}
+.sec-time{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:3px}
+.sec-status{font-size:10px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--warn-bg);color:var(--warn-text)}
+.section.done .sec-status{background:var(--success-bg);color:var(--success-text)}
+.section.locked .sec-status{background:var(--bg);color:var(--hint)}
+.sec-body{display:none;padding:4px 18px 18px;border-top:1px solid var(--border)}
+.section.open .sec-body{display:block}
+.sec-body p{font-size:13.5px;margin:12px 0}
+.sec-body h3{font-size:13px;font-weight:700;color:var(--navy);margin:18px 0 6px}
+.sec-body ul,.sec-body ol{font-size:13.5px;margin:8px 0 8px 20px}
+.sec-body li{margin:3px 0}
+code.i{font-family:'DM Mono',monospace;font-size:12px;background:var(--bg);border:1px solid var(--border);padding:1px 5px;border-radius:5px}
+.cmd{margin:10px 0;border-radius:10px;overflow:hidden;border:1px solid #1e293b}
+.cmd-head{display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 10px}
+.term{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;display:flex;align-items:center;gap:4px}
+.term.cs{background:#dbeafe;color:#1e3a8a}
+.term.cm{background:var(--gold);color:var(--navy)}
+.term.db{background:#ffedd5;color:#9a3412}
+.term.fi{background:#ede9fe;color:#4c1d95}
+details.note{display:block}details.note summary{cursor:pointer}
+[hidden]{display:none!important}
+.part-head{margin:2.2rem 0 .8rem;padding:.9rem 1.1rem;border-left:5px solid var(--gold);background:var(--card);border-radius:10px}
+.part-head h2{margin:0;font-family:"DM Serif Display",serif;color:var(--navy)}
+.part-head p{margin:.35rem 0 0;color:var(--muted);font-size:13px}
+.cout{border-left:4px solid var(--teal,#0F766E)}
+.copy{font:inherit;font-size:11px;font-weight:600;color:#cbd5e1;background:transparent;border:1px solid #475569;border-radius:6px;padding:3px 9px;cursor:pointer;display:flex;align-items:center;gap:4px}
+.copy:hover{color:#fff;border-color:#94a3b8}
+.copy.ok{color:#6ee7b7;border-color:#6ee7b7}
+.cmd pre{background:var(--code-bg);color:#e2e8f0;padding:12px 14px;overflow-x:auto;font-family:'DM Mono',monospace;font-size:12.5px;line-height:1.7;margin:0}
+.cmd pre .c{color:#64748b}
+.expect{font-size:12.5px;background:var(--teal-bg);color:var(--teal);border-radius:8px;padding:8px 12px;margin:-2px 0 12px;display:flex;gap:8px}
+.expect i{margin-top:2px}
+.note{font-size:13px;border-radius:10px;padding:10px 12px;margin:12px 0;display:flex;gap:9px;border:1px solid}
+.note i{font-size:17px;margin-top:1px}
+.note.info{background:var(--info-bg);color:var(--info-text);border-color:var(--info-border)}
+.note.warn{background:var(--warn-bg);color:var(--warn-text);border-color:var(--warn-border)}
+.note.ok{background:var(--success-bg);color:var(--success-text);border-color:var(--success-border)}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0}
+table.t th,table.t td{border:1px solid var(--border);padding:6px 9px;text-align:left}
+table.t th{background:var(--bg);font-weight:600}
+.quiz{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px;margin:16px 0}
+.quiz-tag{font-size:11px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:5px;margin-bottom:6px}
+.quiz .q{font-size:13.5px;font-weight:600;margin:0 0 10px}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-size:13px;padding:9px 12px;margin:6px 0;background:#fff;border:1px solid var(--border);border-radius:9px;cursor:pointer;color:var(--text)}
+.opt:hover:not(:disabled){border-color:var(--navy)}
+.opt.chosen{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.opt.right{background:var(--success-bg);border-color:var(--success-border)}
+.opt.wrong{background:var(--danger-bg);border-color:var(--danger-border)}
+.opt:disabled{cursor:default}
+.fb{font-size:13px;margin-top:8px;display:none;border-radius:9px;padding:9px 12px}
+.fb.wait{display:block;color:var(--muted);background:#fff;border:1px dashed var(--border)}
+.fb.ok{display:block;background:var(--success-bg);color:var(--success-text)}
+.fb.ko{display:block;background:var(--danger-bg);color:var(--danger-text)}
+.reflect{border:1px solid var(--gold);border-radius:12px;padding:12px 14px;margin:16px 0;background:#fffdf6}
+.reflect label{display:block;font-size:13px;font-weight:600;margin-bottom:8px}
+.reflect label .rn{display:inline-block;background:var(--gold);color:var(--navy);font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-right:6px}
+.reflect textarea{width:100%;min-height:90px;font:inherit;font-size:13px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;resize:vertical;background:#fff;color:var(--text)}
+.saved{font-size:11px;color:var(--hint);margin-top:3px}
+.done-btn{margin-top:14px;font:inherit;font-size:13px;font-weight:600;padding:10px 16px;border-radius:10px;border:0;background:var(--navy);color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.done-btn:disabled{background:var(--hint);cursor:not-allowed}
+.done-hint{font-size:11.5px;color:var(--muted);margin-top:6px}
+.final{background:var(--card);border:2px solid var(--navy);border-radius:14px;padding:1.1rem 1.2rem;margin-top:1.5rem}
+.final h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:21px;color:var(--navy);margin-bottom:6px}
+.final p{font-size:13.5px;margin:6px 0}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn{font:inherit;font-size:13px;font-weight:600;padding:10px 16px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--navy)}
+.btn.primary{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.btn.ghost{background:#fff;color:var(--navy)}
+.btn.danger{background:#fff;color:var(--danger-text);border-color:var(--danger-border)}
+.export-msg{font-size:12.5px;margin-top:8px}
+footer{text-align:center;font-size:11px;color:var(--hint);margin-top:2.5rem}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:640px){.ident{grid-template-columns:1fr}.sec-time{display:none}}
+@media (prefers-reduced-motion:reduce){.progress-fill{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <div class="header-logo">BD</div>
+      <div>
+        <div class="header-title">Big Data Analytics</div>
+        <div class="header-sub">ENSIAS · BI&amp;A · 2026-2027</div>
+      </div>
+    </div>
+    <span class="header-badge">Lab 2 / 7</span>
+  </div>
+</header>
+
+<main class="container">
+
+  <div class="lab-hero">
+    <div class="lab-tag">Semaine 2 · Partie 1 (sur 12), commencée en séance · Partie 2 (sur 8), à la maison · Rendu groupé</div>
+    <h1 class="lab-title">Lab 2 — Prévision hiérarchique des ventes</h1>
+    <p class="lab-desc">Prévoir les 3 060 séries de ventes d'un magasin, mesurer l'erreur à chaque niveau, rendre les prévisions cohérentes, puis comparer un global model à des local models entraînés en parallèle.</p>
+    <div class="lab-meta">
+      <span class="meta-chip"><i class="ti ti-clock" aria-hidden="true"></i>2 h 30 en tout : section 0 en séance, le reste à la maison</span>
+      <span class="meta-chip"><i class="ti ti-brand-github" aria-hidden="true"></i>Codespace, 4 cœurs</span>
+      <span class="meta-chip"><i class="ti ti-database" aria-hidden="true"></i>M5, magasin CA_1</span>
+    </div>
+  </div>
+
+  <div class="ident">
+    <div>
+      <label for="nom">Nom(s) et prénom(s)</label>
+      <input id="nom" type="text" placeholder="Ex. : Salma Bennani" autocomplete="name">
+    </div>
+    <input type="hidden" id="filiere" value="BI&amp;A">
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="pfill"></div></div>
+    <div class="progress-label" id="plabel">0 / 9 sections terminées</div>
+  </div>
+
+  <div class="note info intro-note"><i class="ti ti-info-circle" aria-hidden="true"></i><div>Les sections se débloquent dans l'ordre. Chaque section se termine par une question de validation, puis le bouton « Section terminée » débloque la suivante. Les questions de réflexion (encadrées en jaune) sont <strong>notées</strong> : vos réponses sont enregistrées automatiquement dans ce navigateur et envoyées à l'enseignant à la fin de chaque partie.</div></div>
+
+
+  <div class="part-head"><h2>Partie 1 — Du backtesting à la reconciliation</h2><p>1 h 30 · notée sur 12 · section 0 en séance, sections 1 à 5 à la maison · à rendre avec la partie 2, l'avant-veille du Lab 3.</p></div>
+
+  <!-- ============ SECTION 0 ============ -->
+  <section class="section" data-sec="0" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">0</span><span class="sec-title">Démarrer l'environnement et préparer les données (en séance)</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>10 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p><strong>Question du lab :</strong> quelles prévisions publier pour les 3 060 séries de ventes du magasin CA_1, et à quel coût ?</p>
+<p>Ouvrez le Codespace du dépôt du cours. Toutes les commandes se lancent dans son terminal, depuis la racine du dépôt.</p>
+<div class="note info"><i class="ti ti-device-laptop" aria-hidden="true"></i><div>Le Codespace ne fonctionne pas ? Essayez d'abord « Codespaces: Rebuild Container » (palette de commandes). Sinon, suivez chez vous la fiche <a href="https://github.com/yasseralami/bigdata_analytics/blob/main/lab2/LOCAL-DOCKER.md" target="_blank" rel="noopener">Lab 2 en local avec Docker</a> : mêmes commandes, mêmes résultats.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>java -version
+pip install -r lab2/requirements.txt</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir une version de Java 21, utile en partie 2, puis l'installation des bibliothèques jusqu'à la ligne <code class="i">Successfully installed</code>.</span></div>
+<p>Le script <code class="i">preparer_m5.py</code> est fourni. Il télécharge les données de la compétition M5, garde le magasin CA_1, calcule les ventes des quatre niveaux et écrit des fichiers Parquet dans <code class="i">lab2/donnees/</code>.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab2/preparer_m5.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir 3060 séries, du 29/01/2011 au 24/04/2016, et deux lignes <code class="i">[coût]</code>.</span></div>
+<div class="note warn"><i class="ti ti-alert-triangle" aria-hidden="true"></i><div>Les données M5 restent dans votre Codespace : ne les ajoutez à aucun dépôt.</div></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · notez le temps et le pic de mémoire de la préparation. Ces lignes <code class="i">[coût]</code> s'affichent à chaque étape : gardez-les, la synthèse finale les utilise.</div></div>
+<div class="quiz" data-q="q0" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Le script écrit une ligne par série et par jour (table longue). À quoi sert ce format ?</p><button class="opt" type="button" data-v="a">À réduire le nombre de lignes</button><button class="opt" type="button" data-v="b">À donner toutes les séries à un même outil, repérées par <code class="i">unique_id</code> et <code class="i">ds</code></button><button class="opt" type="button" data-v="c">À rendre les prévisions cohérentes</button><div class="fb" data-ok="Exact : une seule table contient toutes les séries ; chaque ligne porte son identifiant et sa date." data-ko="Non : la table longue a plus de lignes que la table large, et elle ne garantit aucune coherence. Elle permet de traiter toutes les séries avec le même code."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 1 ============ -->
+  <section class="section" data-sec="1" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">1</span><span class="sec-title">Lire la hierarchy</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>10 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours : 6.1 à 6.3, 2.5.</p>
+<p>Les ventes du magasin se lisent à quatre niveaux : magasin, catégorie, département, produit. Créez ce script, puis lancez-le.</p>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab2/hierarchy.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 2, section 1 : lire la hierarchy.&quot;&quot;&quot;
+from commun import NIVEAUX, charger
+
+ventes, S, tags, niveau = charger()
+ventes[&quot;niveau&quot;] = ventes.unique_id.map(niveau)
+
+print(&quot;Nombre de séries par niveau :&quot;)
+print(ventes.groupby(&quot;niveau&quot;).unique_id.nunique().reindex(NIVEAUX).to_string())
+
+# Total des ventes de chaque jour, calculé séparément à chaque niveau
+totaux = ventes.groupby([&quot;ds&quot;, &quot;niveau&quot;]).y.sum().unstack()[NIVEAUX]
+print(&quot;Total du dernier jour, par niveau :&quot;)
+print(totaux.iloc[-1].to_string())
+ecart = (totaux.max(axis=1) - totaux.min(axis=1)).max()
+print(&quot;Plus grand écart entre deux niveaux, sur tous les jours :&quot;, ecart)
+
+print(&quot;Part de ventes nulles, par niveau :&quot;)
+print((ventes.y == 0).groupby(ventes.niveau).mean().reindex(NIVEAUX).round(3).to_string())</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab2/hierarchy.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir 1, 3, 7 et 3049 séries selon le niveau, un même total de ventes aux quatre niveaux, et une part de ventes nulles très différente au niveau du produit.</span></div>
+<div class="reflect"><label for="r1"><span class="rn">R1</span>Pourquoi les ventes réelles s'additionnent-elles toujours d'un niveau à l'autre ? Pourquoi des prévisions, elles, peuvent-elles ne pas s'additionner ?</label><textarea id="r1" data-label="R1 — coherence des ventes et des prévisions"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q1" data-answer="c"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Quelles sont les séries de base de cette hierarchy ?</p><button class="opt" type="button" data-v="a">La série du magasin</button><button class="opt" type="button" data-v="b">Les 7 départements</button><button class="opt" type="button" data-v="c">Les 3 049 produits</button><div class="fb" data-ok="Exact : toutes les autres séries sont des sommes de produits." data-ko="Non : les séries de base sont celles du niveau le plus fin, les 3 049 produits. Les autres s'obtiennent en les additionnant."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 2 ============ -->
+  <section class="section" data-sec="2" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">2</span><span class="sec-title">Baseline et backtesting</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>15 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours : 2.1 à 2.5.</p>
+<p>Avant tout modèle, il faut une erreur à battre et une façon de la mesurer : le WAPE, par niveau et par fenêtre.</p>
+<h3>La mesure</h3>
+<div class="note info"><i class="ti ti-pencil" aria-hidden="true"></i><div><strong>À vous de jouer</strong> · complétez les deux lignes marquées <code class="i">___</code>. Rappel : WAPE = somme des erreurs absolues, divisée par la somme des ventes réelles. La variable <code class="i">cles</code> contient les deux critères de regroupement.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab2/mesures.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 2, section 2 : WAPE par niveau et par fenêtre.&quot;&quot;&quot;
+import pandas as pd
+
+from commun import NIVEAUX
+
+
+def wape(cv, methodes):
+    &quot;&quot;&quot;cv : une ligne par série et par jour, avec les colonnes niveau, cutoff, y et une colonne par méthode.&quot;&quot;&quot;
+    cles = [cv.niveau, cv.cutoff]
+    erreurs = pd.DataFrame({m: (cv[m] - cv.y).abs() for m in methodes})
+    numerateur = ___    # À COMPLÉTER : somme des erreurs absolues, par niveau et par fenêtre
+    denominateur = ___  # À COMPLÉTER : somme des ventes réelles, par niveau et par fenêtre
+    return numerateur.div(denominateur, axis=0).reindex(NIVEAUX, level=&quot;niveau&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    # Contrôle : exercice 1 du cours (ventes 38 et 35 ; prévisions 40 et 32), soit 5 / 73
+    essai = pd.DataFrame({&quot;niveau&quot;: &quot;produit&quot;, &quot;cutoff&quot;: 1, &quot;y&quot;: [38, 35], &quot;modele&quot;: [40, 32]})
+    valeur = wape(essai, [&quot;modele&quot;]).iloc[0, 0]
+    assert abs(valeur - 5 / 73) &lt; 1e-9, f&quot;WAPE obtenu {valeur}, attendu {5 / 73}&quot;
+    print(&quot;wape : contrôle réussi&quot;)</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab2/mesures.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir <code class="i">wape : contrôle réussi</code>. Sinon, le message indique la valeur obtenue et la valeur attendue.</span></div>
+<h3>La baseline</h3>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab2/baseline.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 2, section 2 : seasonal naive, trois fenêtres de 28 jours.&quot;&quot;&quot;
+from statsforecast import StatsForecast
+from statsforecast.models import SeasonalNaive
+
+from commun import FENETRES, H, Chrono, a_plat, charger, chemin
+from mesures import wape
+
+ventes, S, tags, niveau = charger()
+with Chrono(&quot;seasonal naive, 3 fenêtres&quot;):
+    sf = StatsForecast([SeasonalNaive(season_length=7)], freq=&quot;D&quot;, n_jobs=1)
+    cv = a_plat(sf.cross_validation(df=ventes, h=H, n_windows=FENETRES, step_size=H))
+
+cv[&quot;niveau&quot;] = cv.unique_id.map(niveau)
+cv.to_parquet(chemin(&quot;cv_naive.parquet&quot;))
+print(&quot;WAPE par niveau et par fenêtre (cutoff = dernier jour d&#x27;entraînement) :&quot;)
+print(wape(cv, [&quot;SeasonalNaive&quot;])[&quot;SeasonalNaive&quot;].unstack().round(4).to_string())</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab2/baseline.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir un tableau de quatre lignes (niveaux) et trois colonnes (fenêtres).</span></div>
+<div class="reflect"><label for="r2"><span class="rn">R2</span>Comparez le WAPE du magasin et celui des produits. Reliez cet écart à la part de ventes nulles relevée en section 1.</label><textarea id="r2" data-label="R2 — WAPE par niveau"></textarea><div class="saved"></div></div>
+<div class="reflect"><label for="r3"><span class="rn">R3</span>Une seule fenêtre de test aurait-elle suffi pour donner l'erreur de la baseline ? Répondez avec vos trois fenêtres, pour un niveau de votre choix.</label><textarea id="r3" data-label="R3 — une ou trois fenêtres"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q2" data-answer="a"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Chaque fenêtre teste 28 jours, et le pas entre deux fenêtres est de 28 jours. Combien de jours sont testés en tout ?</p><button class="opt" type="button" data-v="a">84 jours, sans recouvrement</button><button class="opt" type="button" data-v="b">28 jours, testés trois fois</button><button class="opt" type="button" data-v="c">56 jours, avec recouvrement</button><div class="fb" data-ok="Exact : 3 × 28 = 84 jours ; le pas égal à l'horizon évite tout recouvrement." data-ko="Non : le pas est égal à l'horizon, donc les trois tests se suivent sans se recouvrir : 3 × 28 = 84 jours."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 3 ============ -->
+  <section class="section" data-sec="3" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">3</span><span class="sec-title">Global model : lags, rolling features, covariates</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>25 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours : 1.2, 1.5, 1.8, 3.2, 3.3 et 5.3.</p>
+<h3>Repérer une variable fautive</h3>
+<p>Un collègue propose trois rolling features pour prévoir <code class="i">y</code> au jour t. <strong>Une seule est fautive.</strong> Ce code se lit, il ne s'exécute pas.</p>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-eye" aria-hidden="true"></i>Code à lire</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code># ventes : une ligne par série et par jour, triée par date ; la cible est y au jour t
+y = ventes.groupby(&quot;unique_id&quot;).y
+
+ventes[&quot;A&quot;] = y.transform(lambda s: s.shift(7).rolling(7).mean())
+ventes[&quot;B&quot;] = y.transform(lambda s: s.rolling(7).mean())
+ventes[&quot;C&quot;] = y.transform(lambda s: s.shift(28).rolling(28).mean())</code></pre></div>
+<div class="reflect"><label for="r4"><span class="rn">R4</span>Pour prévoir le jour 60, quels jours chacune des variables A, B et C utilise-t-elle ? Laquelle est fautive ? Que deviendrait l'erreur mesurée en backtesting si on la gardait, puis l'erreur en production ?</label><textarea id="r4" data-label="R4 — rolling feature fautive"></textarea><div class="saved"></div></div>
+<h3>Entraîner le modèle</h3>
+<p>Un seul modèle LightGBM apprend sur les 3 060 séries, tous niveaux réunis. Il est entraîné deux fois : <strong>sans</strong>, puis <strong>avec</strong> les covariates <code class="i">evenement</code> et <code class="i">snap</code> (jours où l'aide alimentaire SNAP est utilisable en Californie).</p>
+<div class="note info"><i class="ti ti-pencil" aria-hidden="true"></i><div><strong>À vous de jouer</strong> · complétez les trois lignes. Dans <code class="i">lag_transforms</code>, la clé est le lag de départ et la valeur est la liste des transformations : le modèle doit recevoir les moyennes sur 7 et 28 jours, calculées à partir du lag 7.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab2/global_model.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 2, section 3 : un global model LightGBM pour les 3 060 séries. Usage : global_model.py sans|avec&quot;&quot;&quot;
+import sys
+
+import lightgbm as lgb
+import pandas as pd
+from mlforecast import MLForecast
+from mlforecast.lag_transforms import RollingMean
+
+from commun import FENETRES, H, Chrono, charger, chemin
+from mesures import wape
+
+variante = sys.argv[1]  # &quot;sans&quot; ou &quot;avec&quot; les covariates de calendrier
+ventes, S, tags, niveau = charger()
+calendrier = pd.read_parquet(chemin(&quot;calendrier.parquet&quot;))  # ds, evenement, snap
+
+LAGS = ___             # À COMPLÉTER : les lags 7, 14 et 28
+TRANSFORMATIONS = ___  # À COMPLÉTER : moyennes sur 7 et 28 jours, à partir du lag 7
+if variante == &quot;avec&quot;:
+    ventes = ___       # À COMPLÉTER : joindre le calendrier aux ventes, sur la date
+
+modele = lgb.LGBMRegressor(n_estimators=200, learning_rate=0.05, num_leaves=63,
+                           n_jobs=4, random_state=0, verbosity=-1)
+fc = MLForecast(models={&quot;lgbm&quot;: modele}, freq=&quot;D&quot;, lags=LAGS, lag_transforms=TRANSFORMATIONS,
+                date_features=[&quot;dayofweek&quot;, &quot;month&quot;])
+with Chrono(f&quot;global model, {variante} covariates, 3 fenêtres&quot;):
+    cv = fc.cross_validation(ventes, n_windows=FENETRES, h=H, step_size=H, static_features=[])
+
+cv[&quot;niveau&quot;] = cv.unique_id.map(niveau)
+cv.to_parquet(chemin(f&quot;cv_{variante}.parquet&quot;))
+print(&quot;Variables du modèle :&quot;, fc.ts.features_order_)
+print(&quot;WAPE par niveau et par fenêtre :&quot;)
+print(wape(cv, [&quot;lgbm&quot;])[&quot;lgbm&quot;].unstack().round(4).to_string())</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab2/global_model.py sans</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab2/global_model.py avec</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir la liste des variables du modèle : 7 variables sans covariates, 9 avec. Si une variable manque, corrigez avant de continuer.</span></div>
+<div class="note info"><i class="ti ti-info-circle" aria-hidden="true"></i><div>Au-delà du septième jour, le lag 7 n'est pas encore observé : la bibliothèque le remplace par sa propre prévision (stratégie recursive, 1.8). Il n'y a pas de leakage.</div></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · notez le temps des deux entraînements (entre 1 min 30 et 3 min chacun lors des tests préalables, sur 4 cœurs).</div></div>
+<div class="reflect"><label for="r5"><span class="rn">R5</span>Les covariates de calendrier réduisent-elles l'erreur ? À quels niveaux, et de combien ? Proposez une explication pour le niveau où elles aident le moins.</label><textarea id="r5" data-label="R5 — effet des covariates"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q3" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Pourquoi peut-on donner le calendrier des événements au modèle sans créer de leakage ?</p><button class="opt" type="button" data-v="a">Parce que les événements ont peu d'effet sur les ventes</button><button class="opt" type="button" data-v="b">Parce que ces dates sont connues avant le jour de la prévision</button><button class="opt" type="button" data-v="c">Parce que le modèle apprend sur toutes les séries</button><div class="fb" data-ok="Exact : une covariate est permise si sa valeur est connue sur tout l'horizon au moment de prévoir." data-ko="Non : le critère est la date à laquelle l'information est connue. Le calendrier l'est à l'avance, sur les 28 jours."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 4 ============ -->
+  <section class="section" data-sec="4" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">4</span><span class="sec-title">Reconciliation : bottom-up et MinT</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>20 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours : 6.3 à 6.8.</p>
+<h3>Un cas à la main</h3>
+<p>Prévisions de base d'un magasin M et de ses deux seuls produits, avec les poids <code class="i">wls_struct</code> (2 pour le magasin, 1 pour chaque produit) :</p>
+<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13.5px;margin:.6rem 0"><tr><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Série</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Prévision de base</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Poids w</th></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Magasin M</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">80</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">2</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Produit P1</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">30</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">1</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Produit P2</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">38</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">1</td></tr></table></div>
+<div class="reflect"><label for="r6"><span class="rn">R6</span>Calculez l'écart d, puis les trois prévisions réconciliées par MinT avec ces poids. Vérifiez qu'elles s'additionnent. Donnez aussi le résultat de bottom-up.</label><textarea id="r6" data-label="R6 — MinT à la main"></textarea><div class="saved"></div></div>
+<h3>Sur les 3 060 séries</h3>
+<div class="note info"><i class="ti ti-pencil" aria-hidden="true"></i><div><strong>À vous de jouer</strong> · complétez les deux lignes. Les classes <code class="i">BottomUp</code> et <code class="i">MinTrace</code> sont déjà importées. Pour l'écart, la matrice S (3 060 lignes, 3 049 colonnes) multipliée par les prévisions des produits donne la somme attendue pour chaque série ; <code class="i">.to_numpy()</code> convertit une table en matrice.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab2/reconcilier.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 2, section 4 : bottom-up et MinT sur les prévisions du global model (avec covariates).&quot;&quot;&quot;
+import numpy as np
+import pandas as pd
+from hierarchicalforecast.core import HierarchicalReconciliation
+from hierarchicalforecast.methods import BottomUp, MinTrace
+
+from commun import Chrono, a_plat, charger, chemin
+from mesures import wape
+
+ventes, S, tags, niveau = charger()
+cv = pd.read_parquet(chemin(&quot;cv_avec.parquet&quot;))[[&quot;unique_id&quot;, &quot;ds&quot;, &quot;cutoff&quot;, &quot;y&quot;, &quot;lgbm&quot;, &quot;niveau&quot;]]
+
+METHODES = ___  # À COMPLÉTER : la liste des deux méthodes, bottom-up et MinT &quot;wls_struct&quot;
+
+morceaux = []
+for cutoff, fenetre in cv.groupby(&quot;cutoff&quot;):
+    with Chrono(f&quot;reconciliation, fenêtre du {cutoff:%d/%m/%Y}&quot;):
+        r = HierarchicalReconciliation(METHODES).reconcile(
+            Y_hat_df=fenetre[[&quot;unique_id&quot;, &quot;ds&quot;, &quot;lgbm&quot;]], S_df=S, tags=tags)
+    morceaux.append(fenetre.merge(a_plat(r).drop(columns=&quot;lgbm&quot;), on=[&quot;unique_id&quot;, &quot;ds&quot;]))
+cv = pd.concat(morceaux).rename(columns={
+    &quot;lgbm&quot;: &quot;base&quot;, &quot;lgbm/BottomUp&quot;: &quot;bottom_up&quot;, &quot;lgbm/MinTrace_method-wls_struct&quot;: &quot;mint&quot;})
+
+# Coherence : comparer chaque prévision à la somme de ses produits (dernière fenêtre)
+matrice = S.set_index(&quot;unique_id&quot;)
+produits = matrice.columns
+derniere = cv[cv.cutoff == cv.cutoff.max()]
+for m in [&quot;base&quot;, &quot;bottom_up&quot;, &quot;mint&quot;]:
+    # P : une ligne par série, une colonne par jour ; P_produits : les séries de base seulement
+    P = derniere.pivot(index=&quot;unique_id&quot;, columns=&quot;ds&quot;, values=m).loc[matrice.index]
+    P_produits = P.loc[produits]
+    # À COMPLÉTER : somme des produits (summing matrix, opérateur @) moins P
+    ecart = ___
+    print(f&quot;{m} : écart maximal de coherence {np.abs(ecart).max():.2f}&quot;,
+          f&quot;; prévision minimale {cv[m].min():.2f}&quot;)
+
+cv.to_parquet(chemin(&quot;cv_reconciliee.parquet&quot;))
+print(&quot;WAPE par niveau et par fenêtre :&quot;)
+print(wape(cv, [&quot;base&quot;, &quot;bottom_up&quot;, &quot;mint&quot;]).round(4).to_string())</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab2/reconcilier.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir un écart de coherence important pour les prévisions de base, et nul (à l'arrondi) pour les deux autres méthodes.</span></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · notez le temps de reconciliation d'une fenêtre et comparez-le au temps d'entraînement de la section 3.</div></div>
+<div class="reflect"><label for="r7"><span class="rn">R7</span>Après bottom-up, puis après MinT : quels niveaux gagnent, quels niveaux perdent par rapport à la base ? Expliquez le résultat de bottom-up au niveau du produit, puis aux niveaux agrégés.</label><textarea id="r7" data-label="R7 — effet par niveau"></textarea><div class="saved"></div></div>
+<div class="reflect"><label for="r8"><span class="rn">R8</span>Rendre des prévisions cohérentes les rend-il plus précises ? Répondez avec vos chiffres.</label><textarea id="r8" data-label="R8 — coherence et précision"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q4" data-answer="c"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Que garantit la reconciliation, quelle que soit la méthode essayée ici ?</p><button class="opt" type="button" data-v="a">Une erreur plus faible à chaque niveau</button><button class="opt" type="button" data-v="b">Des prévisions toujours positives</button><button class="opt" type="button" data-v="c">Des prévisions qui s'additionnent</button><div class="fb" data-ok="Exact : la coherence est garantie ; la précision se mesure, et le signe se contrôle." data-ko="Non : seule la coherence est garantie. L'erreur peut augmenter à certains niveaux, et une prévision peut devenir négative."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 5 ============ -->
+  <section class="section" data-sec="5" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">5</span><span class="sec-title">Décision</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>6 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours : « Choix d'un modèle », conclusion du chapitre.</p>
+<p>Ce script réunit les cinq méthodes dans un seul tableau et sauvegarde les prévisions utilisées en partie 2.</p>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab2/decision.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 2, section 5 : tableau de décision, et sauvegarde des prévisions pour la partie 2.&quot;&quot;&quot;
+import pandas as pd
+
+from commun import chemin
+from mesures import wape
+
+cles = [&quot;unique_id&quot;, &quot;ds&quot;, &quot;cutoff&quot;]
+tout = pd.read_parquet(chemin(&quot;cv_reconciliee.parquet&quot;)).rename(columns={&quot;base&quot;: &quot;global_avec&quot;})
+naive = pd.read_parquet(chemin(&quot;cv_naive.parquet&quot;)).rename(columns={&quot;SeasonalNaive&quot;: &quot;seasonal_naive&quot;})
+sans = pd.read_parquet(chemin(&quot;cv_sans.parquet&quot;)).rename(columns={&quot;lgbm&quot;: &quot;global_sans&quot;})
+tout = tout.merge(naive[cles + [&quot;seasonal_naive&quot;]], on=cles).merge(sans[cles + [&quot;global_sans&quot;]], on=cles)
+
+METHODES = [&quot;seasonal_naive&quot;, &quot;global_sans&quot;, &quot;global_avec&quot;, &quot;bottom_up&quot;, &quot;mint&quot;]
+print(&quot;WAPE moyen des trois fenêtres :&quot;)
+print(wape(tout, METHODES).groupby(level=&quot;niveau&quot;, sort=False).mean().round(4).to_string())
+
+assert len(tout) == 3060 * 28 * 3, f&quot;{len(tout)} lignes au lieu de {3060 * 28 * 3}&quot;
+tout.to_parquet(chemin(&quot;previsions_partie1.parquet&quot;))
+print(&quot;Contrôle réussi : lab2/donnees/previsions_partie1.parquet écrit,&quot;, len(tout), &quot;lignes&quot;)</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab2/decision.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir un tableau de quatre niveaux et cinq méthodes, puis <code class="i">Contrôle réussi</code>.</span></div>
+<div class="reflect"><label for="r9"><span class="rn">R9</span>Quelle méthode publier pour le directeur du magasin, et laquelle pour le réassort des produits ? Peut-on publier deux méthodes différentes ? Justifiez avec le tableau et avec les temps mesurés.</label><textarea id="r9" data-label="R9 — méthode à publier"></textarea><div class="saved"></div></div>
+<div class="note warn"><i class="ti ti-player-stop" aria-hidden="true"></i><div>Les fichiers de <code class="i">lab2/donnees/</code> restent dans le Codespace quand il est arrêté. Ne le supprimez pas avant la fin de la partie 2. Si vous vous arrêtez ici, envoyez la partie 1, puis <strong>arrêtez le Codespace</strong>.</div></div>
+<div class="quiz" data-q="q5" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Sur quoi repose le choix d'une méthode dans ce tableau ?</p><button class="opt" type="button" data-v="a">Sur le WAPE moyen de tous les niveaux réunis</button><button class="opt" type="button" data-v="b">Sur le WAPE du niveau où la prévision sera utilisée, puis sur le coût</button><button class="opt" type="button" data-v="c">Sur la méthode la plus récente</button><div class="fb" data-ok="Exact : la mesure se lit au niveau de la décision ; à précision voisine, le coût tranche." data-ko="Non : un chiffre global masque les niveaux. On lit le niveau de la décision, puis on compare les coûts."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ RENDU PARTIE 1 ============ -->
+  <div class="final">
+    <h2>Rendre la partie 1</h2>
+    <p>Cliquez sur <strong>Envoyer la partie 1</strong> quand elle est terminée, au plus tard l'avant-veille du Lab 3. Vous pouvez renvoyer : seul le dernier envoi compte.</p>
+    <p style="font-size:12.5px;color:var(--muted)">Vos réponses sont enregistrées dans ce navigateur uniquement. Si vous changez de poste ou videz les données du navigateur, elles seront perdues : envoyez avant de fermer.</p>
+    <div class="btn-row">
+      <button class="btn primary" type="button" data-send="1"><i class="ti ti-send" aria-hidden="true"></i>Envoyer la partie 1</button>
+      <button class="btn ghost" type="button" data-export="1"><i class="ti ti-download" aria-hidden="true"></i>Télécharger une copie</button>
+    </div>
+    <div class="export-msg" id="exportmsg1" role="status"></div>
+  </div>
+
+  <div class="part-head"><h2>Partie 2 — Local ou global, et passage à l'échelle</h2><p>environ 1 h · notée sur 8 · à rendre l'avant-veille du Lab 3. Elle se déverrouille quand la partie 1 est terminée.</p></div>
+
+  <!-- ============ SECTION 6 ============ -->
+  <section class="section" data-sec="6" data-part="2">
+    <button class="sec-head" type="button"><span class="sec-num">6</span><span class="sec-title">Local models en parallèle</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>25 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours : 5.1 et 5.2.</p>
+<div class="note info"><i class="ti ti-id" aria-hidden="true"></i><div><strong>Votre graine</strong> : dans toute la partie 2, remplacez <code class="i">GRAINE</code> par votre numéro dans la liste de la classe. Elle tire vos 300 produits : vos mesures sont donc les vôtres.</div></div>
+<p>Ici, chaque série a son propre modèle : un AutoETS, choisi et entraîné sur deux ans. Spark répartit les séries entre les cœurs avec <code class="i">applyInPandas</code>. Les 311 séries sont les 11 séries agrégées et vos 300 produits.</p>
+<div class="note info"><i class="ti ti-pencil" aria-hidden="true"></i><div><strong>À vous de jouer</strong> · complétez les deux lignes. Le schéma est une chaîne <code class="i">"colonne type, colonne type, …"</code>, dans l'ordre des colonnes renvoyées par <code class="i">prevoir</code>.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab2/local_models.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 2, section 6 : un AutoETS par série, en parallèle. Usage : local_models.py COEURS GRAINE&quot;&quot;&quot;
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+from commun import NIVEAUX, Chrono, charger, chemin
+
+coeurs, graine = int(sys.argv[1]), int(sys.argv[2])
+os.environ[&quot;PYSPARK_PYTHON&quot;] = sys.executable
+from pyspark.sql import SparkSession
+
+ventes, S, tags, niveau = charger()
+derniere = pd.read_parquet(chemin(&quot;previsions_partie1.parquet&quot;), columns=[&quot;cutoff&quot;]).cutoff.max()
+
+# 11 séries agrégées, et 300 produits tirés avec votre graine
+produits = sorted(s for s, n in niveau.items() if n == &quot;produit&quot;)
+tirage = np.random.default_rng(graine).choice(produits, 300, replace=False).tolist()
+series = [s for s, n in niveau.items() if n != &quot;produit&quot;] + tirage
+
+# Entraînement : deux ans avant la dernière fenêtre de test
+debut = derniere - pd.DateOffset(days=731)
+train = ventes[ventes.unique_id.isin(series) &amp; (ventes.ds &gt; debut) &amp; (ventes.ds &lt;= derniere)]
+train = train.astype({&quot;y&quot;: &quot;float64&quot;})
+
+
+def prevoir(pdf):
+    &quot;&quot;&quot;Reçoit les lignes d&#x27;une seule série ; choisit et entraîne son modèle ; renvoie 28 prévisions.&quot;&quot;&quot;
+    from statsforecast import StatsForecast
+    from statsforecast.models import AutoETS
+    sf = StatsForecast([AutoETS(season_length=7)], freq=&quot;D&quot;, n_jobs=1)
+    return sf.forecast(df=pdf, h=28).reset_index()[[&quot;unique_id&quot;, &quot;ds&quot;, &quot;AutoETS&quot;]]
+
+
+spark = (SparkSession.builder.master(f&quot;local[{coeurs}]&quot;)
+         .config(&quot;spark.sql.session.timeZone&quot;, &quot;UTC&quot;)
+         .config(&quot;spark.sql.shuffle.partitions&quot;, &quot;8&quot;)
+         .config(&quot;spark.sql.adaptive.coalescePartitions.enabled&quot;, &quot;false&quot;)
+         .getOrCreate())
+spark.sparkContext.setLogLevel(&quot;ERROR&quot;)
+
+# À COMPLÉTER : colonnes et types renvoyés par prevoir (string, timestamp et double)
+SCHEMA = ___
+with Chrono(f&quot;{len(series)} local models, {coeurs} cœur(s)&quot;):
+    table = spark.createDataFrame(train)
+    groupes = ___  # À COMPLÉTER : un groupe par série
+    r = groupes.applyInPandas(prevoir, SCHEMA).toPandas()
+spark.stop()
+
+assert len(r) == len(series) * 28, f&quot;{len(r)} lignes au lieu de {len(series) * 28}&quot;
+r.to_parquet(chemin(f&quot;local_{graine}.parquet&quot;))
+print(&quot;Contrôle réussi :&quot;, r.unique_id.nunique(), &quot;séries prévues&quot;)</code></pre></div>
+<p>Lancez le script avec 1 cœur, puis avec 4.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab2/local_models.py 1 GRAINE</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab2/local_models.py 4 GRAINE</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir, après les messages de démarrage de Spark, une ligne <code class="i">[coût]</code> puis <code class="i">Contrôle réussi : 311 séries prévues</code>.</span></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · notez les deux temps. Le pic de mémoire affiché est celui du script Python, sans la mémoire de Spark.</div></div>
+<div class="reflect"><label for="r10"><span class="rn">R10</span>Combien de fois le calcul est-il plus rapide avec 4 cœurs qu'avec 1 ? Donnez deux raisons pour lesquelles ce n'est pas 4.</label><textarea id="r10" data-label="R10 — gain du parallélisme"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q6" data-answer="a"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Que reçoit la fonction <code class="i">prevoir</code> à chaque appel ?</p><button class="opt" type="button" data-v="a">Toutes les lignes d'une seule série</button><button class="opt" type="button" data-v="b">Une seule ligne</button><button class="opt" type="button" data-v="c">Toutes les séries traitées par un cœur</button><div class="fb" data-ok="Exact : un appel par groupe, et un groupe par <code class="i">unique_id</code>." data-ko="Non : <code class="i">groupBy</code> forme un groupe par série ; la fonction est appelée une fois par groupe, avec toutes ses lignes."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 7 ============ -->
+  <section class="section" data-sec="7" data-part="2">
+    <button class="sec-head" type="button"><span class="sec-num">7</span><span class="sec-title">Local ou global</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>20 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours : 5.1 à 5.3.</p>
+<p>Les deux approches prévoient les mêmes séries sur la même fenêtre : la comparaison est directe.</p>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab2/comparer.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 2, section 7 : local models et global model, mêmes séries, même fenêtre. Usage : comparer.py GRAINE&quot;&quot;&quot;
+import sys
+
+import pandas as pd
+
+from commun import chemin
+from mesures import wape
+
+local = pd.read_parquet(chemin(f&quot;local_{int(sys.argv[1])}.parquet&quot;))
+tout = pd.read_parquet(chemin(&quot;previsions_partie1.parquet&quot;))
+tout = tout[tout.cutoff == tout.cutoff.max()].merge(local, on=[&quot;unique_id&quot;, &quot;ds&quot;])
+
+print(&quot;Séries comparées, par niveau :&quot;)
+print(tout.groupby(&quot;niveau&quot;, sort=False).unique_id.nunique().to_string())
+print(&quot;WAPE, dernière fenêtre :&quot;)
+METHODES = [&quot;seasonal_naive&quot;, &quot;AutoETS&quot;, &quot;global_sans&quot;, &quot;global_avec&quot;]
+print(wape(tout, METHODES).droplevel(&quot;cutoff&quot;).round(4).to_string())
+
+# Produit par produit : dans combien de cas l&#x27;AutoETS a-t-il la plus petite erreur absolue totale ?
+p = tout[tout.niveau == &quot;produit&quot;]
+e = pd.DataFrame({m: (p[m] - p.y).abs().groupby(p.unique_id).sum() for m in [&quot;AutoETS&quot;, &quot;global_avec&quot;]})
+devant = int((e.AutoETS &lt; e.global_avec).sum())
+print(&quot;Produits où AutoETS est devant le global model :&quot;, devant, &quot;sur&quot;, len(e))</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab2/comparer.py GRAINE</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir 1, 3, 7 et 300 séries comparées, puis le WAPE de quatre méthodes par niveau.</span></div>
+<div class="note info"><i class="ti ti-info-circle" aria-hidden="true"></i><div>Deux limites à garder en tête : une seule fenêtre est testée, et l'AutoETS n'utilise ni covariates ni autres séries. La colonne <code class="i">global_sans</code> compare donc à informations plus proches.</div></div>
+<div class="reflect"><label for="r11"><span class="rn">R11</span>Local ou global : comparez la précision à chaque niveau, puis le coût (temps, nombre de modèles). Votre conclusion serait-elle la même sans la colonne <code class="i">global_avec</code> ?</label><textarea id="r11" data-label="R11 — local ou global"></textarea><div class="saved"></div></div>
+<div class="reflect"><label for="r12"><span class="rn">R12</span>L'enseigne prévoit chaque nuit les 3 060 séries du magasin. Combien de modèles faut-il entraîner et surveiller dans chaque approche ? Que peut faire chacune pour un produit lancé hier ?</label><textarea id="r12" data-label="R12 — exploitation et nouveau produit"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q7" data-answer="c"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Votre tableau donne un gagnant au niveau du magasin. Que faut-il avant de généraliser ?</p><button class="opt" type="button" data-v="a">Rien : le WAPE est une mesure fiable</button><button class="opt" type="button" data-v="b">Refaire le calcul avec 4 cœurs</button><button class="opt" type="button" data-v="c">Tester sur plusieurs fenêtres, comme en partie 1</button><div class="fb" data-ok="Exact : une seule fenêtre donne un seul chiffre, qui dépend de la période testée." data-ko="Non : le nombre de cœurs ne change pas les prévisions, et une seule fenêtre ne montre pas la variation de l'erreur."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 8 ============ -->
+  <section class="section" data-sec="8" data-part="2">
+    <button class="sec-head" type="button"><span class="sec-num">8</span><span class="sec-title">Passage à M5 entier et synthèse</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>15 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours : 6.8 et annexe K.</p>
+<p>M5 entier contient 30 490 séries de produits et 42 840 séries tous niveaux réunis. Aucun calcul n'est à lancer ici : on estime.</p>
+<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13.5px;margin:.6rem 0"><tr><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">À estimer</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Point de départ</th></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Temps de 30 490 local models</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">votre temps pour 311 séries, avec 4 cœurs</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Mémoire d'une matrice de covariance complète</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">n × n nombres de 8 octets, n = 42 840</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Mémoire de la diagonale seule</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">n nombres de 8 octets</td></tr></table></div>
+<div class="reflect"><label for="r13"><span class="rn">R13</span>Donnez les trois estimations, avec le calcul. Que rencontre-t-on en premier dans un Codespace de 16 Go : une limite de temps ou une limite de mémoire ? Citez une hypothèse fragile de votre estimation du temps.</label><textarea id="r13" data-label="R13 — passage à M5 entier"></textarea><div class="saved"></div></div>
+<div class="reflect"><label for="r14"><span class="rn">R14</span>Synthèse (une page au plus) : recommandez à l'enseigne une chaîne de prévision pour le magasin CA_1. Précisez le modèle, les variables, la reconciliation, la mesure suivie et le coût, avec vos chiffres. Citez un résultat qui ferait changer votre recommandation.</label><textarea id="r14" data-label="R14 — recommandation"></textarea><div class="saved"></div></div>
+<div class="note warn"><i class="ti ti-player-stop" aria-hidden="true"></i><div>Envoyez les deux parties, téléchargez une copie de vos réponses, puis <strong>arrêtez le Codespace</strong>.</div></div>
+<div class="quiz" data-q="q8" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Quand le nombre de séries double, par combien la taille d'une covariance complète est-elle multipliée ?</p><button class="opt" type="button" data-v="a">2</button><button class="opt" type="button" data-v="b">4</button><button class="opt" type="button" data-v="c">8</button><div class="fb" data-ok="Exact : la matrice a n × n cases ; doubler n multiplie leur nombre par 4." data-ko="Non : la matrice a n × n cases ; avec 2n séries, elle en a 4 fois plus."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION BONUS ============ -->
+  <section class="section bonus" data-sec="bonus">
+    <button class="sec-head" type="button"><span class="sec-num"><i class="ti ti-star" aria-hidden="true"></i></span><span class="sec-title">Pour aller plus loin (facultatif, non noté)</span><span class="sec-status">Facultatif</span></button>
+    <div class="sec-body">
+<p>Deux pistes, sans code fourni :</p>
+<ul style="margin:6px 0 0 18px">
+  <li>Remplacez LightGBM par un LSTM sur les 7 départements et comparez sur les trois mêmes fenêtres (cours, 4.4 à 4.6).</li>
+  <li>Réglez <code class="i">num_leaves</code> et <code class="i">learning_rate</code> avec Optuna. Choisissez sur des fenêtres antérieures aux trois fenêtres de test, qui ne servent qu'une fois (cours, 4.7).</li>
+</ul>
+    </div>
+  </section>
+
+  <!-- ============ RENDU PARTIE 2 ============ -->
+  <div class="final">
+    <h2>Rendre la partie 2</h2>
+    <p>Cliquez sur <strong>Envoyer la partie 2</strong> au plus tard l'avant-veille du Lab 3. Vérifiez que la partie 1 a bien été envoyée aussi.</p>
+    <p style="font-size:12.5px;color:var(--muted)">Vos réponses sont enregistrées dans ce navigateur uniquement. Si vous changez de poste ou videz les données du navigateur, elles seront perdues : envoyez avant de fermer.</p>
+    <div class="btn-row">
+      <button class="btn primary" type="button" data-send="2"><i class="ti ti-send" aria-hidden="true"></i>Envoyer la partie 2</button>
+      <button class="btn ghost" type="button" data-export="2"><i class="ti ti-download" aria-hidden="true"></i>Télécharger une copie</button>
+      <button class="btn danger" type="button" id="reset"><i class="ti ti-trash" aria-hidden="true"></i>Effacer mes réponses</button>
+    </div>
+    <div class="export-msg" id="exportmsg2" role="status"></div>
+  </div>
+  <div class="note info" style="margin-top:1.25rem"><i class="ti ti-lifebuoy" aria-hidden="true"></i><div>
+    <strong>En cas de problème</strong>
+    <ul style="margin:6px 0 0 18px">
+      <li><code class="i">NameError: name '___' is not defined</code> : une ligne « À COMPLÉTER » n'est pas remplie.</li>
+      <li><code class="i">No such file or directory: '…/lab2/donnees/…'</code> : le script de la section précédente n'a pas été lancé, ou s'est arrêté avant la fin.</li>
+      <li><code class="i">ModuleNotFoundError: No module named 'mesures'</code> : le fichier <code class="i">mesures.py</code> doit être dans <code class="i">lab2/</code>, à côté de <code class="i">commun.py</code>.</li>
+      <li>Téléchargement de M5 interrompu : supprimez le dossier <code class="i">lab2/donnees/m5</code>, puis relancez <code class="i">python lab2/preparer_m5.py</code>.</li>
+      <li><code class="i">java: command not found</code> ou <code class="i">JAVA_GATEWAY_EXITED</code> : le Codespace date d'avant l'ajout de Java. Palette de commandes, « Codespaces: Rebuild Container ». La partie 1 fonctionne sans Java.</li>
+      <li>Le processus s'arrête avec <code class="i">Killed</code> : mémoire insuffisante. Fermez les autres programmes et vérifiez que la machine a 16 Go.</li>
+      <li>Le Codespace ne démarre pas, même après « Rebuild Container » : travaillez sur votre PC avec la fiche <a href="https://github.com/yasseralami/bigdata_analytics/blob/main/lab2/LOCAL-DOCKER.md" target="_blank" rel="noopener">Lab 2 en local avec Docker</a>.</li>
+    </ul>
+  </div></div>
+
+  <footer>ENSIAS · Big Data Analytics · BI&amp;A · 2026-2027</footer>
+</main>
+
+<script>
+(function(){
+  // Adresse du script Google fournie par l'enseignant (voir le guide enseignant)
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbwIGriq5SYt4FccF6Wh2qLGHvatUwBrD9V6FztLf00nsNja4cugPbmVPeUNeYM1wVoi/exec';
+  var TP = 'BDA_LAB2';
+  var TITRE_EXPORT = '# Lab 2 — Prévision hiérarchique des ventes';
+  var KEY = 'ensias-bda-lab2-v1';
+  var TOTAL = 9;
+  var state = {done:[], quiz:{}, text:{}, nom:'', filiere:''};
+
+  function load(){ try{ var s = localStorage.getItem(KEY); if(s){ var p = JSON.parse(s); state = Object.assign(state, p); } }catch(e){} }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); return true; }catch(e){ return false; } }
+  load();
+
+  var sections = Array.prototype.slice.call(document.querySelectorAll('.section:not(.bonus)'));
+  var bonus = document.querySelector('.section.bonus');
+
+  function isDone(i){ return state.done.indexOf(i) !== -1; }
+  function unlocked(i){ return i === 0 || isDone(i-1); }
+
+  function refresh(){
+    sections.forEach(function(sec, i){
+      sec.classList.toggle('done', isDone(i));
+      sec.classList.toggle('locked', !unlocked(i));
+      var st = sec.querySelector('.sec-status');
+      st.textContent = isDone(i) ? 'Terminée' : (unlocked(i) ? 'À faire' : 'Verrouillée');
+      sec.querySelector('.sec-head').setAttribute('aria-expanded', sec.classList.contains('open') ? 'true' : 'false');
+      var btn = sec.querySelector('.done-btn');
+      var quizzes = sec.querySelectorAll('.quiz');
+      var allAnswered = Array.prototype.every.call(quizzes, function(q){ return state.quiz[q.dataset.q]; });
+      if(btn){
+        btn.disabled = !allAnswered || isDone(i);
+        btn.innerHTML = isDone(i) ? '<i class="ti ti-circle-check" aria-hidden="true"></i>Section terminée' : '<i class="ti ti-check" aria-hidden="true"></i>Section terminée';
+        var hint = sec.querySelector('.done-hint');
+        if(hint) hint.style.display = (allAnswered || isDone(i)) ? 'none' : 'block';
+      }
+    });
+    var n = state.done.length;
+    document.getElementById('pfill').style.width = Math.round(n / TOTAL * 100) + '%';
+    document.getElementById('plabel').textContent = n + ' / ' + TOTAL + ' sections terminées';
+  }
+
+  function openSection(sec){
+    sections.concat([bonus]).forEach(function(s){ if(s !== sec) s.classList.remove('open'); });
+    sec.classList.add('open');
+    refresh();
+  }
+
+  sections.forEach(function(sec, i){
+    sec.querySelector('.sec-head').addEventListener('click', function(){
+      if(!unlocked(i)) return;
+      if(sec.classList.contains('open')){ sec.classList.remove('open'); refresh(); }
+      else { openSection(sec); }
+    });
+    var btn = sec.querySelector('.done-btn');
+    if(btn) btn.addEventListener('click', function(){
+      if(!isDone(i)) state.done.push(i);
+      save();
+      sec.classList.remove('open');
+      if(sections[i+1]){ openSection(sections[i+1]); sections[i+1].scrollIntoView({behavior:'smooth', block:'start'}); }
+      refresh();
+    });
+  });
+  bonus.querySelector('.sec-head').addEventListener('click', function(){
+    if(bonus.classList.contains('open')) bonus.classList.remove('open'); else openSection(bonus);
+  });
+
+  // Questions de validation (réponse révélée après 3 s)
+  document.querySelectorAll('.quiz').forEach(function(q){
+    var id = q.dataset.q, answer = q.dataset.answer, fb = q.querySelector('.fb');
+    var opts = q.querySelectorAll('.opt');
+    function reveal(choice, instant){
+      opts.forEach(function(o){ o.disabled = true; if(o.dataset.v === choice) o.classList.add('chosen'); });
+      function show(){
+        opts.forEach(function(o){ if(o.dataset.v === answer) o.classList.add('right'); else if(o.dataset.v === choice) o.classList.add('wrong'); });
+        var ok = choice === answer;
+        fb.className = 'fb ' + (ok ? 'ok' : 'ko');
+        fb.textContent = ok ? fb.dataset.ok : fb.dataset.ko;
+        refresh();
+      }
+      if(instant) show();
+      else { fb.className = 'fb wait'; fb.textContent = 'Réponse enregistrée. Correction dans 3 secondes…'; setTimeout(show, 3000); }
+    }
+    opts.forEach(function(o){
+      o.addEventListener('click', function(){
+        if(state.quiz[id]) return;
+        state.quiz[id] = {choice:o.dataset.v, correct:o.dataset.v === answer};
+        save();
+        reveal(o.dataset.v, false);
+      });
+    });
+    if(state.quiz[id]) reveal(state.quiz[id].choice, true);
+  });
+
+  // Réponses écrites
+  document.querySelectorAll('.reflect textarea').forEach(function(t){
+    var info = t.parentNode.querySelector('.saved');
+    t.value = state.text[t.id] || '';
+    var timer;
+    t.addEventListener('input', function(){
+      state.text[t.id] = t.value;
+      clearTimeout(timer);
+      timer = setTimeout(function(){ info.textContent = save() ? 'Enregistré dans ce navigateur' : 'Enregistrement impossible : pensez à exporter vos réponses'; }, 400);
+    });
+  });
+
+  // Identité
+  var nom = document.getElementById('nom'), fil = document.getElementById('filiere');
+  nom.value = state.nom || ''; fil.value = state.filiere || '';
+  nom.addEventListener('input', function(){ state.nom = nom.value; save(); });
+  fil.addEventListener('change', function(){ state.filiere = fil.value; save(); });
+
+  // Boutons Copier
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click', function(){
+      var text = b.closest('.cmd').querySelector('pre').innerText.trim();
+      function done(){ b.classList.add('ok'); b.innerHTML = '<i class="ti ti-check" aria-hidden="true"></i>Copié'; setTimeout(function(){ b.classList.remove('ok'); b.innerHTML = '<i class="ti ti-copy" aria-hidden="true"></i>Copier'; }, 1600); }
+      if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
+      function fallback(){ var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); done(); }catch(e){} document.body.removeChild(ta); }
+    });
+  });
+
+  // Envoi et export par partie (Big Data Analytics) : partie 1 -> TP, partie 2 -> TP + '_P2'
+  function partieDe(p){
+    var secs = sections.filter(function(s){ return s.dataset.part === p; });
+    var faits = secs.filter(function(s){ return isDone(sections.indexOf(s)); }).length;
+    var qids = [], champs = [];
+    secs.forEach(function(s){
+      s.querySelectorAll('.quiz').forEach(function(q){ qids.push(q.dataset.q); });
+      s.querySelectorAll('.reflect textarea').forEach(function(t){ champs.push(t); });
+    });
+    var rep = qids.filter(function(k){ return state.quiz[k]; });
+    return {tp:(p === '1' ? TP : TP + '_P2'), secs:secs, faits:faits, champs:champs,
+      score:rep.filter(function(k){ return state.quiz[k].correct; }).length, repondues:rep.length};
+  }
+  document.querySelectorAll('[data-send]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var p = b.dataset.send, msg = document.getElementById('exportmsg' + p), P = partieDe(p);
+      if(!state.nom.trim()){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Indiquez votre nom en haut de la page avant d\'envoyer.'; nom.focus(); return; }
+      if(ENDPOINT.indexOf('http') !== 0){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Envoi non configuré par l\'enseignant : utilisez « Télécharger une copie ».'; return; }
+      var data = {tp:P.tp, date:new Date().toLocaleString('fr-FR'), nom:state.nom.trim(), filiere:'BI&A',
+        sections:P.faits + ' / ' + P.secs.length, score:P.score + ' / ' + P.repondues};
+      P.champs.forEach(function(t){ data[t.id.toUpperCase()] = (state.text[t.id] || '').trim(); });
+      b.disabled = true;
+      msg.style.color = 'var(--muted)'; msg.textContent = 'Envoi en cours…';
+      fetch(ENDPOINT, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(data)})
+        .then(function(){ msg.style.color = 'var(--success-text)'; msg.textContent = 'Partie ' + p + ' envoyée le ' + data.date + '.'; })
+        .catch(function(){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Échec de l\'envoi (connexion ?). Réessayez, ou téléchargez une copie et remettez-la à l\'enseignant.'; })
+        .then(function(){ b.disabled = false; });
+    });
+  });
+  document.querySelectorAll('[data-export]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var p = b.dataset.export, msg = document.getElementById('exportmsg' + p), P = partieDe(p);
+      if(!state.nom.trim()){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Indiquez votre nom en haut de la page avant d\'exporter.'; nom.focus(); return; }
+      var lines = [TITRE_EXPORT + ' — partie ' + p, '',
+        '- **Nom(s)** : ' + state.nom, '- **Export** : ' + new Date().toLocaleString('fr-FR'),
+        '- **Sections terminées** : ' + P.faits + ' / ' + P.secs.length,
+        '- **Questions de validation** : ' + P.score + ' bonne(s) réponse(s) sur ' + P.repondues + ' répondue(s)', '', '---', ''];
+      P.champs.forEach(function(t){ lines.push('## ' + t.dataset.label, '', (state.text[t.id] || '').trim() || '_(pas de réponse)_', ''); });
+      var blob = new Blob([lines.join('\n')], {type:'text/markdown;charset=utf-8'});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = P.tp + '_reponses_' + state.nom.trim().replace(/[^A-Za-z0-9À-ÿ]+/g, '_') + '.md';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      msg.style.color = 'var(--success-text)'; msg.textContent = 'Copie téléchargée sur votre ordinateur.';
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function(){
+    if(!confirm('Effacer toutes vos réponses et votre progression ? Cette action est définitive.')) return;
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    location.reload();
+  });
+
+  // Ouvrir la première section non terminée
+  var first = sections.find(function(s, i){ return !isDone(i) && unlocked(i); });
+  if(first) first.classList.add('open');
+  refresh();
+})();
+</script>
+</body>
+</html>

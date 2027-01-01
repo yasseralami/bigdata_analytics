@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 3 — Recommandation : baselines, ALS, item-based et test A/B | ENSIAS 2026-2027</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1E2761;--navy-dark:#141c4a;--gold:#E8B84B;--bg:#f4f6ff;--card:#fff;--border:#dde3f5;--text:#1a2040;--muted:#64748b;--hint:#94a3b8;--success-bg:#ecfdf5;--success-text:#065f46;--success-border:#6ee7b7;--danger-bg:#fef2f2;--danger-text:#991b1b;--danger-border:#fca5a5;--info-bg:#eff6ff;--info-text:#1e40af;--info-border:#93c5fd;--warn-bg:#fffbeb;--warn-text:#92400e;--warn-border:#fcd34d;--code-bg:#0f172a;--teal:#0f766e;--teal-bg:#e6f6f4}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6}
+a{color:var(--info-text)}
+.site-header{background:var(--navy);position:sticky;top:0;z-index:100;border-bottom:2px solid var(--gold)}
+.header-inner{max-width:900px;margin:0 auto;padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:54px}
+.header-left{display:flex;align-items:center;gap:10px}
+.header-logo{width:30px;height:30px;background:var(--gold);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:14px;color:var(--navy)}
+.header-title{font-size:13px;font-weight:600;color:#fff}
+.header-sub{font-size:10px;color:rgba(255,255,255,.55);margin-top:1px}
+.header-badge{font-size:10px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--gold);color:var(--navy)}
+.container{max-width:900px;margin:0 auto;padding:2rem 1.5rem 5rem}
+.lab-hero{background:linear-gradient(135deg,var(--navy) 0%,#1a3068 100%);border-radius:16px;padding:1.75rem;margin-bottom:1.25rem;position:relative;overflow:hidden}
+.lab-hero::after{content:'3';position:absolute;right:1.5rem;top:50%;transform:translateY(-50%);font-family:'DM Serif Display',serif;font-size:120px;color:rgba(255,255,255,.05);line-height:1;pointer-events:none}
+.lab-tag{font-size:11px;font-weight:600;color:var(--gold);margin-bottom:.6rem}
+.lab-title{font-family:'DM Serif Display',serif;font-size:clamp(20px,4vw,28px);color:#fff;margin-bottom:.5rem;font-weight:400}
+.lab-desc{font-size:13px;color:rgba(255,255,255,.75);line-height:1.7;max-width:580px;margin-bottom:1.1rem}
+.lab-meta{display:flex;gap:8px;flex-wrap:wrap}
+.meta-chip{display:flex;align-items:center;gap:5px;font-size:11px;color:rgba(255,255,255,.8);background:rgba(255,255,255,.08);padding:4px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.12)}
+.ident{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1rem 1.1rem;margin-bottom:1.25rem;display:grid;grid-template-columns:1fr 180px;gap:10px}
+.ident label{font-size:11px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px}
+.ident input,.ident select{width:100%;font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text)}
+.progress-wrap{margin-bottom:1.25rem}
+.progress-bar{background:var(--border);border-radius:99px;height:6px;overflow:hidden;margin-bottom:4px}
+.progress-fill{height:100%;width:0;background:var(--navy);border-radius:99px;transition:width .5s}
+.progress-label{font-size:11px;color:var(--muted);text-align:right}
+.intro-note{margin-bottom:1.25rem}
+.section{background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.section.locked{opacity:.55}
+.sec-head{display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer;user-select:none;width:100%;background:none;border:0;font:inherit;text-align:left;color:inherit}
+.sec-head:hover{background:var(--bg)}
+.section.locked .sec-head{cursor:not-allowed}
+.sec-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;background:var(--bg);color:var(--navy);border:1px solid var(--border)}
+.section.done .sec-num{background:var(--success-text);color:#fff;border-color:var(--success-text)}
+.section.open .sec-num{background:var(--navy);color:#fff;border-color:var(--navy)}
+.sec-title{font-size:14px;font-weight:600;flex:1;line-height:1.35}
+.sec-time{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:3px}
+.sec-status{font-size:10px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--warn-bg);color:var(--warn-text)}
+.section.done .sec-status{background:var(--success-bg);color:var(--success-text)}
+.section.locked .sec-status{background:var(--bg);color:var(--hint)}
+.sec-body{display:none;padding:4px 18px 18px;border-top:1px solid var(--border)}
+.section.open .sec-body{display:block}
+.sec-body p{font-size:13.5px;margin:12px 0}
+.sec-body h3{font-size:13px;font-weight:700;color:var(--navy);margin:18px 0 6px}
+.sec-body ul,.sec-body ol{font-size:13.5px;margin:8px 0 8px 20px}
+.sec-body li{margin:3px 0}
+code.i{font-family:'DM Mono',monospace;font-size:12px;background:var(--bg);border:1px solid var(--border);padding:1px 5px;border-radius:5px}
+.cmd{margin:10px 0;border-radius:10px;overflow:hidden;border:1px solid #1e293b}
+.cmd-head{display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 10px}
+.term{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;display:flex;align-items:center;gap:4px}
+.term.cs{background:#dbeafe;color:#1e3a8a}
+.term.cm{background:var(--gold);color:var(--navy)}
+.term.db{background:#ffedd5;color:#9a3412}
+.term.fi{background:#ede9fe;color:#4c1d95}
+details.note{display:block}details.note summary{cursor:pointer}
+[hidden]{display:none!important}
+.part-head{margin:2.2rem 0 .8rem;padding:.9rem 1.1rem;border-left:5px solid var(--gold);background:var(--card);border-radius:10px}
+.part-head h2{margin:0;font-family:"DM Serif Display",serif;color:var(--navy)}
+.part-head p{margin:.35rem 0 0;color:var(--muted);font-size:13px}
+.cout{border-left:4px solid var(--teal,#0F766E)}
+.copy{font:inherit;font-size:11px;font-weight:600;color:#cbd5e1;background:transparent;border:1px solid #475569;border-radius:6px;padding:3px 9px;cursor:pointer;display:flex;align-items:center;gap:4px}
+.copy:hover{color:#fff;border-color:#94a3b8}
+.copy.ok{color:#6ee7b7;border-color:#6ee7b7}
+.cmd pre{background:var(--code-bg);color:#e2e8f0;padding:12px 14px;overflow-x:auto;font-family:'DM Mono',monospace;font-size:12.5px;line-height:1.7;margin:0}
+.cmd pre .c{color:#64748b}
+.expect{font-size:12.5px;background:var(--teal-bg);color:var(--teal);border-radius:8px;padding:8px 12px;margin:-2px 0 12px;display:flex;gap:8px}
+.expect i{margin-top:2px}
+.note{font-size:13px;border-radius:10px;padding:10px 12px;margin:12px 0;display:flex;gap:9px;border:1px solid}
+.note i{font-size:17px;margin-top:1px}
+.note.info{background:var(--info-bg);color:var(--info-text);border-color:var(--info-border)}
+.note.warn{background:var(--warn-bg);color:var(--warn-text);border-color:var(--warn-border)}
+.note.ok{background:var(--success-bg);color:var(--success-text);border-color:var(--success-border)}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0}
+table.t th,table.t td{border:1px solid var(--border);padding:6px 9px;text-align:left}
+table.t th{background:var(--bg);font-weight:600}
+.quiz{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px;margin:16px 0}
+.quiz-tag{font-size:11px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:5px;margin-bottom:6px}
+.quiz .q{font-size:13.5px;font-weight:600;margin:0 0 10px}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-size:13px;padding:9px 12px;margin:6px 0;background:#fff;border:1px solid var(--border);border-radius:9px;cursor:pointer;color:var(--text)}
+.opt:hover:not(:disabled){border-color:var(--navy)}
+.opt.chosen{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.opt.right{background:var(--success-bg);border-color:var(--success-border)}
+.opt.wrong{background:var(--danger-bg);border-color:var(--danger-border)}
+.opt:disabled{cursor:default}
+.fb{font-size:13px;margin-top:8px;display:none;border-radius:9px;padding:9px 12px}
+.fb.wait{display:block;color:var(--muted);background:#fff;border:1px dashed var(--border)}
+.fb.ok{display:block;background:var(--success-bg);color:var(--success-text)}
+.fb.ko{display:block;background:var(--danger-bg);color:var(--danger-text)}
+.reflect{border:1px solid var(--gold);border-radius:12px;padding:12px 14px;margin:16px 0;background:#fffdf6}
+.reflect label{display:block;font-size:13px;font-weight:600;margin-bottom:8px}
+.reflect label .rn{display:inline-block;background:var(--gold);color:var(--navy);font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-right:6px}
+.reflect textarea{width:100%;min-height:90px;font:inherit;font-size:13px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;resize:vertical;background:#fff;color:var(--text)}
+.saved{font-size:11px;color:var(--hint);margin-top:3px}
+.done-btn{margin-top:14px;font:inherit;font-size:13px;font-weight:600;padding:10px 16px;border-radius:10px;border:0;background:var(--navy);color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.done-btn:disabled{background:var(--hint);cursor:not-allowed}
+.done-hint{font-size:11.5px;color:var(--muted);margin-top:6px}
+.final{background:var(--card);border:2px solid var(--navy);border-radius:14px;padding:1.1rem 1.2rem;margin-top:1.5rem}
+.final h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:21px;color:var(--navy);margin-bottom:6px}
+.final p{font-size:13.5px;margin:6px 0}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn{font:inherit;font-size:13px;font-weight:600;padding:10px 16px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--navy)}
+.btn.primary{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.btn.ghost{background:#fff;color:var(--navy)}
+.btn.danger{background:#fff;color:var(--danger-text);border-color:var(--danger-border)}
+.export-msg{font-size:12.5px;margin-top:8px}
+footer{text-align:center;font-size:11px;color:var(--hint);margin-top:2.5rem}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:640px){.ident{grid-template-columns:1fr}.sec-time{display:none}}
+@media (prefers-reduced-motion:reduce){.progress-fill{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <div class="header-logo">BD</div>
+      <div>
+        <div class="header-title">Big Data Analytics</div>
+        <div class="header-sub">ENSIAS · BI&amp;A · 2026-2027</div>
+      </div>
+    </div>
+    <span class="header-badge">Lab 3 / 7</span>
+  </div>
+</header>
+
+<main class="container">
+
+  <div class="lab-hero">
+    <div class="lab-tag">Semaine 3 · Partie 1 (sur 12), commencée en séance · Partie 2 (sur 8), à la maison · Rendu groupé</div>
+    <h1 class="lab-title">Lab 3 — Recommandation : baselines, ALS, item-based et test A/B</h1>
+    <p class="lab-desc">Construire des listes de 10 produits pour les clients d'un site marchand, les évaluer hors ligne face à deux baselines, mesurer ce que le modèle recommande vraiment, puis simuler le test A/B qui tranche.</p>
+    <div class="lab-meta">
+      <span class="meta-chip"><i class="ti ti-clock" aria-hidden="true"></i>2 h 30 en tout : sections 0 à 3 en séance, le reste à la maison</span>
+      <span class="meta-chip"><i class="ti ti-brand-github" aria-hidden="true"></i>Codespace, 4 cœurs</span>
+      <span class="meta-chip"><i class="ti ti-database" aria-hidden="true"></i>REES46, 7 jours</span>
+    </div>
+  </div>
+
+  <div class="ident">
+    <div>
+      <label for="nom">Nom(s) et prénom(s)</label>
+      <input id="nom" type="text" placeholder="Ex. : Salma Bennani" autocomplete="name">
+    </div>
+    <input type="hidden" id="filiere" value="BI&amp;A">
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="pfill"></div></div>
+    <div class="progress-label" id="plabel">0 / 9 sections terminées</div>
+  </div>
+
+  <div class="note info intro-note"><i class="ti ti-info-circle" aria-hidden="true"></i><div>Les sections se débloquent dans l'ordre. Chaque section se termine par une question de validation, puis le bouton « Section terminée » débloque la suivante. Les questions de réflexion (encadrées en jaune) sont <strong>notées</strong> : vos réponses sont enregistrées automatiquement dans ce navigateur et envoyées à l'enseignant à la fin de chaque partie.</div></div>
+
+
+  <div class="part-head"><h2>Partie 1 — Des baselines à l'ALS</h2><p>1 h 30 · notée sur 12 · sections 0 à 3 en séance (à terminer à la maison si besoin), sections 4 et 5 à la maison · à rendre avec la partie 2, l'avant-veille du Lab 4.</p></div>
+
+  <!-- ============ SECTION 0 ============ -->
+  <section class="section" data-sec="0" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">0</span><span class="sec-title">Démarrer l'environnement et préparer les données (en séance)</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>10 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p><strong>Question du lab :</strong> quelle liste de 10 produits proposer à chaque client d'un site marchand, et comment prouver qu'elle fait mieux que la liste des produits les plus populaires ?</p>
+<p>Le lab suit le chemin du cours :</p>
+<div style="margin:.7rem 0;line-height:2.4"><span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">données</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">baselines</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">ALS</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">évaluation hors ligne</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">item-based</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:var(--navy);color:#fff">test A/B</span></div>
+<p>La partie 1 construit les listes et les évalue sur des données passées. La partie 2 ajoute un modèle item-based, puis simule le test en ligne qui tranche.</p>
+<h3>L'environnement</h3>
+<p>Ouvrez le Codespace du dépôt du cours. Toutes les commandes se lancent dans son terminal, depuis la racine du dépôt.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>pip install -r lab3/requirements.txt</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir l'installation de DuckDB, de numpy et de pandas, jusqu'à la ligne <code class="i">Successfully installed</code>, ou <code class="i">Requirement already satisfied</code> s'ils sont déjà présents.</span></div>
+<h3>Les données</h3>
+<p>Les données sont celles du cours : les événements du site REES46 du 1<sup>er</sup> au 7 octobre 2019 (vues, mises au panier, achats). Le script <code class="i">preparer_rees46.py</code> est fourni. Il réutilise l'extrait du Lab 1 s'il est présent ; sinon il télécharge l'archive du mois (1,7 Go).</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab3/preparer_rees46.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir la source utilisée, deux lignes <code class="i">[coût]</code>, puis 3268846 couples, 262638 utilisateurs, 63664 produits, et <code class="i">Contrôle réussi</code>.</span></div>
+<p>Le script a découpé les 7 jours en deux, comme le cours :</p>
+<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13.5px;margin:.6rem 0"><tr><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Fichier</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Période</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Contenu</th></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">interactions.parquet</code></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">train : 1<sup>er</sup> au 6 octobre</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">une ligne par couple (utilisateur, produit) ; <code class="i">r</code> = nombre d'événements du couple</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">verite_achats.parquet</code></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">test : 7 octobre</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">les produits achetés ce jour-là : la ground truth</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">verite_nouveaux.parquet</code></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">test : 7 octobre</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">les mêmes achats, sans les produits que l'utilisateur avait déjà consultés</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd"><code class="i">users_actifs.parquet</code></td><td style="padding:5px 10px;border-bottom:1px solid #ddd">test : 7 octobre</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">les utilisateurs du train qui reviennent le 7 : ceux à qui l'on propose une liste</td></tr></table></div>
+<div class="note warn"><i class="ti ti-alert-triangle" aria-hidden="true"></i><div>Les données REES46 restent dans votre Codespace : ne les ajoutez à aucun dépôt.</div></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · notez le temps et le pic de mémoire de la préparation. Les lignes <code class="i">[coût]</code> s'affichent à chaque étape : gardez-les, la synthèse finale les utilise.</div></div>
+<div class="quiz" data-q="q0" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Pourquoi le train s'arrête-t-il le 6 octobre, et le test ne contient-il que le 7 ?</p><button class="opt" type="button" data-v="a">Pour que le train et le test aient la même taille</button><button class="opt" type="button" data-v="b">Pour évaluer le modèle sur des événements postérieurs à tous ceux qu'il a vus</button><button class="opt" type="button" data-v="c">Parce que les achats n'ont lieu que le 7</button><div class="fb" data-ok="Exact : c'est le temporal split. Le modèle est jugé comme il sera utilisé : sur la suite." data-ko="Non : le but est d'évaluer sur des événements postérieurs à l'entraînement. Un découpage au hasard mettrait dans le train des événements plus récents que ceux du test."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 1 ============ -->
+  <section class="section" data-sec="1" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">1</span><span class="sec-title">Explorer la matrice d'interactions (en séance)</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>12 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 3 : partie 1 (the recommendation problem), partie 2 (challenges : sparsity, scalability).</p>
+<p><strong>Pourquoi cette étape.</strong> Avant tout modèle, il faut connaître la matière première : combien d'utilisateurs, combien de produits, et surtout quelle part de la matrice utilisateur-produit est connue.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · la matrice d'interactions a une ligne par utilisateur et une colonne par produit. Une case est remplie quand l'utilisateur a consulté le produit. Dans l'exemple du cours, 4 utilisateurs et 5 produits donnent 20 cases, dont 10 sont remplies : la densité est de 10 / 20 = 0,5. Sur des données réelles, presque toutes les cases sont vides : c'est la <strong>sparsity</strong>.</div></div>
+<p>Créez ce script, puis lancez-le.</p>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab3/explorer.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 3, section 1 : explorer la matrice d&#x27;interactions (train, 1er au 6 octobre).&quot;&quot;&quot;
+from commun import chemin, connexion
+
+con = connexion()
+I = chemin(&quot;interactions.parquet&quot;)
+
+couples, users, items = con.execute(
+    f&quot;SELECT count(*), count(DISTINCT \&quot;user\&quot;), count(DISTINCT item) FROM &#x27;{I}&#x27;&quot;).fetchone()
+print(&quot;Utilisateurs :&quot;, users)
+print(&quot;Produits :&quot;, items)
+print(&quot;Couples utilisateur-produit observés :&quot;, couples)
+print(&quot;Cases de la matrice (utilisateurs x produits) :&quot;, users * items)
+
+print(&quot;Produits par utilisateur (médiane, 9e décile, maximum) :&quot;)
+print(con.execute(f&quot;&quot;&quot;
+    SELECT median(n), quantile_cont(n, 0.9), max(n)
+    FROM (SELECT count(*) AS n FROM &#x27;{I}&#x27; GROUP BY &quot;user&quot;)&quot;&quot;&quot;).fetchone())
+
+# Les 100 produits les plus populaires : ceux que le plus d&#x27;utilisateurs ont consultés
+top100 = con.execute(f&quot;&quot;&quot;
+    SELECT sum(n) FROM (SELECT count(*) AS n FROM &#x27;{I}&#x27; GROUP BY item ORDER BY n DESC, item LIMIT 100)&quot;&quot;&quot;).fetchone()[0]
+print(&quot;Couples qui portent sur les 100 produits les plus populaires :&quot;, top100)
+print(&quot;Les 100 produits représentent&quot;, round(100 * 100 / items, 2), &quot;% du catalogue&quot;)</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab3/explorer.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir le nombre d'utilisateurs, de produits, de couples observés et de cases, puis trois nombres entre parenthèses, puis le poids des 100 produits les plus populaires.</span></div>
+<p>Lisez le résultat en deux temps : d'abord la part des cases remplies, ensuite la place que prennent 100 produits dans tout ce que les utilisateurs consultent.</p>
+<div class="reflect"><label for="r1"><span class="rn">R1</span>Calculez la densité de la matrice, en pourcentage. Un user-based CF compare l'active user à tous les autres utilisateurs : que dit votre résultat sur la difficulté de trouver des neighbors, et sur le coût du calcul ? Calculez ensuite la part des couples qui portent sur les 100 produits les plus populaires, et comparez-la à leur part du catalogue.</label><textarea id="r1" data-label="R1 — densité et produits populaires"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q1" data-answer="c"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Un utilisateur médian a consulté 9 produits sur 63 664. Que vaut une case vide de sa ligne ?</p><button class="opt" type="button" data-v="a">Une note de 0 : il n'aime pas le produit</button><button class="opt" type="button" data-v="b">Une erreur dans les données</button><button class="opt" type="button" data-v="c">Une absence d'information : il n'a pas vu le produit</button><div class="fb" data-ok="Exact : avec de l'implicit feedback, une case vide veut dire « rien observé », pas « n'aime pas »." data-ko="Non : une case vide ne dit rien du goût de l'utilisateur. Il n'a simplement pas rencontré ce produit pendant la période."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 2 ============ -->
+  <section class="section" data-sec="2" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">2</span><span class="sec-title">Mesurer une liste, puis poser deux baselines (en séance)</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>13 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 3 : partie 6 (offline evaluation, ranking et baseline, precision@N, NDCG).</p>
+<p><strong>Pourquoi cette étape.</strong> Un modèle ne vaut que par comparaison. Il faut donc, dans cet ordre, une mesure, puis des modèles simples à battre : les baselines.</p>
+<h3>La mesure</h3>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · la ground truth d'un utilisateur est l'ensemble des produits qu'il a achetés pendant le test. <strong>Precision@10</strong> : part des 10 produits recommandés qui sont dans la ground truth. <strong>NDCG@10</strong> : un produit pertinent au rang j apporte 1 / log<sub>2</sub>(j + 1) ; on additionne (DCG), puis on divise par le DCG de la liste idéale (IDCG). Exemple du cours : 3 produits pertinents, 2 trouvés aux rangs 2 et 5. Precision@10 = 2 / 10 = 0,2 ; DCG = 0,631 + 0,387 = 1,018 ; IDCG = 1 + 0,631 + 0,5 = 2,131 ; NDCG@10 = 0,478.</div></div>
+<div class="note info"><i class="ti ti-pencil" aria-hidden="true"></i><div><strong>À vous de jouer</strong> · complétez les deux lignes marquées <code class="i">___</code>. Ce sont des expressions SQL, écrites entre guillemets. La colonne <code class="i">t.rang</code> contient le rang du produit trouvé ; la colonne <code class="i">pertinents</code> contient le nombre de produits pertinents trouvés dans la liste.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab3/mesures.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 3, section 2 : precision@10 et NDCG@10 d&#x27;une liste recommandée. Usage : mesures.py [tableau]&quot;&quot;&quot;
+import sys
+
+from commun import N, chemin, connexion, modeles
+
+# Un produit pertinent trouvé au rang t.rang apporte ce gain au DCG :
+POIDS = ___      # À COMPLÉTER : expression SQL du poids du rang (fonction log2)
+# pertinents : nombre de produits pertinents présents dans la liste de l&#x27;utilisateur
+PRECISION = ___  # À COMPLÉTER : expression SQL de la precision@10
+
+VERITES = {&quot;tous les achats&quot;: &quot;verite_achats.parquet&quot;, &quot;achats jamais consultés&quot;: &quot;verite_nouveaux.parquet&quot;}
+
+
+def par_utilisateur(con, recs, verite):
+    &quot;&quot;&quot;recs : relation (user, rang, item) ; verite : relation (user, item).
+    Renvoie une ligne par utilisateur de la vérité terrain : user, precision, ndcg.&quot;&quot;&quot;
+    # IDCG : DCG de la liste idéale quand l&#x27;utilisateur a g produits pertinents (g limité à N)
+    con.execute(f&quot;&quot;&quot;CREATE OR REPLACE TEMP TABLE idcg AS
+                    SELECT g, sum(1 / log2(g + 1)) OVER (ORDER BY g) AS idcg FROM range(1, {N} + 1) t(g)&quot;&quot;&quot;)
+    return con.execute(f&quot;&quot;&quot;
+        WITH v AS (SELECT &quot;user&quot;, count(*) AS g FROM {verite} GROUP BY &quot;user&quot;),
+             trouves AS (SELECT r.&quot;user&quot;, r.rang FROM {recs} r
+                         JOIN {verite} t ON r.&quot;user&quot; = t.&quot;user&quot; AND r.item = t.item WHERE r.rang &lt;= {N}),
+             u AS (SELECT v.&quot;user&quot;, v.g, count(t.rang) AS pertinents, coalesce(sum({POIDS}), 0) AS dcg
+                   FROM v LEFT JOIN trouves t ON v.&quot;user&quot; = t.&quot;user&quot; GROUP BY v.&quot;user&quot;, v.g)
+        SELECT u.&quot;user&quot;, {PRECISION} AS &quot;precision&quot;, u.dcg / i.idcg AS ndcg
+        FROM u JOIN idcg i ON i.g = least(u.g, {N}) ORDER BY 1&quot;&quot;&quot;).df()
+
+
+def source(fichier):
+    &quot;&quot;&quot;Relation DuckDB lisant un fichier Parquet ou un dossier de fichiers Parquet (écrit par Spark).&quot;&quot;&quot;
+    import os
+    return f&quot;&#x27;{fichier}/*.parquet&#x27;&quot; if os.path.isdir(fichier) else f&quot;&#x27;{fichier}&#x27;&quot;
+
+
+def tableau(con):
+    &quot;&quot;&quot;Affiche precision@10 et NDCG@10 de toutes les listes déjà calculées, pour les deux vérités terrain.&quot;&quot;&quot;
+    for titre, fichier in VERITES.items():
+        print(f&quot;--- Vérité terrain : {titre}&quot;)
+        for nom, recs in modeles().items():
+            m = par_utilisateur(con, source(recs), source(chemin(fichier)))
+            print(f&quot;{nom:22s} utilisateurs = {len(m):5d}   precision@{N} = {m[&#x27;precision&#x27;].mean():.4f}   NDCG@{N} = {m.ndcg.mean():.4f}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    con = connexion()
+    if len(sys.argv) &gt; 1:
+        tableau(con)
+    else:
+        # Contrôle : exemple du cours (10 recommandations, 3 produits pertinents, 2 trouvés aux rangs 2 et 5)
+        con.execute(&quot;CREATE TEMP TABLE recs AS SELECT 1 AS \&quot;user\&quot;, g AS rang, g AS item FROM range(1, 11) t(g)&quot;)
+        con.execute(&quot;CREATE TEMP TABLE verite AS SELECT 1 AS \&quot;user\&quot;, unnest([2, 5, 99]) AS item&quot;)
+        m = par_utilisateur(con, &quot;recs&quot;, &quot;verite&quot;).iloc[0]
+        assert abs(m[&quot;precision&quot;] - 0.2) &lt; 1e-9, f&quot;precision obtenue {m[&#x27;precision&#x27;]}, attendue 0.2&quot;
+        assert abs(m.ndcg - 0.4776) &lt; 1e-4, f&quot;NDCG obtenu {m.ndcg}, attendu 0.4776&quot;
+        print(&quot;mesures : contrôle réussi&quot;)</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab3/mesures.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir <code class="i">mesures : contrôle réussi</code> : votre code retrouve les deux valeurs de l'exemple du cours. Sinon, le message indique la valeur obtenue et la valeur attendue.</span></div>
+<div class="reflect"><label for="r2"><span class="rn">R2</span>Un modèle propose 5 produits à un utilisateur qui en a acheté 3 pendant le test ; 2 de ces 3 produits sont dans la liste, aux rangs 1 et 4. Calculez à la main precision@5 et NDCG@5 (poids des rangs 1 à 5 : 1 ; 0,631 ; 0,500 ; 0,431 ; 0,387). Détaillez le DCG et l'IDCG.</label><textarea id="r2" data-label="R2 — precision@5 et NDCG@5 à la main"></textarea><div class="saved"></div></div>
+<h3>Les baselines</h3>
+<p>Deux modèles sans apprentissage. La <strong>popularity</strong> propose à tous les 10 produits les plus consultés. Les <strong>derniers produits consultés</strong> proposent à chacun les 10 produits les plus récents de son propre historique.</p>
+<div class="note info"><i class="ti ti-pencil" aria-hidden="true"></i><div><strong>À vous de jouer</strong> · complétez les deux lignes. Le critère de tri est une expression SQL entre guillemets : le nombre de lignes du produit, du plus grand au plus petit, puis <code class="i">item</code> pour départager les égalités.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab3/baselines.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 3, section 2 : deux baselines, la popularity et les derniers produits consultés.&quot;&quot;&quot;
+from commun import N, Chrono, chemin, connexion
+from mesures import tableau
+
+con = connexion()
+I = chemin(&quot;interactions.parquet&quot;)
+ACTIFS = chemin(&quot;users_actifs.parquet&quot;)
+
+# Popularity : les N produits consultés par le plus d&#x27;utilisateurs pendant le train, les mêmes pour tous
+CLASSEMENT = ___  # À COMPLÉTER : critère de tri SQL (du plus populaire au moins populaire ; à égalité, par item)
+LONGUEUR = ___    # À COMPLÉTER : nombre de produits gardés
+
+with Chrono(&quot;popularity&quot;):
+    con.execute(f&quot;&quot;&quot;CREATE TEMP TABLE top AS
+                    SELECT row_number() OVER (ORDER BY {CLASSEMENT}) AS rang, item
+                    FROM &#x27;{I}&#x27; GROUP BY item ORDER BY {CLASSEMENT} LIMIT {LONGUEUR}&quot;&quot;&quot;)
+    con.execute(f&quot;&quot;&quot;COPY (SELECT a.&quot;user&quot;, t.rang, t.item FROM &#x27;{ACTIFS}&#x27; a CROSS JOIN top t)
+                   TO &#x27;{chemin(&quot;recs_popularity.parquet&quot;)}&#x27; (FORMAT parquet)&quot;&quot;&quot;)
+print(&quot;Les produits les plus populaires :&quot;, [x[0] for x in con.execute(&quot;SELECT item FROM top ORDER BY rang&quot;).fetchall()])
+
+# Derniers produits consultés : pour chaque utilisateur, ses N produits les plus récents du train
+with Chrono(&quot;derniers produits consultés&quot;):
+    con.execute(f&quot;&quot;&quot;COPY (
+        SELECT &quot;user&quot;, rang, item FROM (
+            SELECT i.&quot;user&quot;, i.item, row_number() OVER (PARTITION BY i.&quot;user&quot; ORDER BY i.dernier DESC, i.item) AS rang
+            FROM &#x27;{I}&#x27; i JOIN &#x27;{ACTIFS}&#x27; a ON i.&quot;user&quot; = a.&quot;user&quot;)
+        WHERE rang &lt;= {N}) TO &#x27;{chemin(&quot;recs_derniers_consultes.parquet&quot;)}&#x27; (FORMAT parquet)&quot;&quot;&quot;)
+
+tableau(con)</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab3/baselines.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir les 10 produits les plus populaires, puis deux tableaux : un par ground truth, avec une ligne par baseline.</span></div>
+<div class="reflect"><label for="r3"><span class="rn">R3</span>Pourquoi le découpage entre train et test suit-il le temps, et non un tirage au hasard des événements ? Donnez un exemple d'information que le modèle verrait à tort avec un tirage au hasard.</label><textarea id="r3" data-label="R3 — temporal split"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q2" data-answer="a"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Dans le second tableau (achats jamais consultés), la baseline « derniers produits consultés » obtient 0. Pourquoi ?</p><button class="opt" type="button" data-v="a">Par construction : elle ne propose que des produits déjà consultés</button><button class="opt" type="button" data-v="b">Parce que le calcul du NDCG est faux</button><button class="opt" type="button" data-v="c">Parce que ces utilisateurs n'ont rien acheté</button><div class="fb" data-ok="Exact : cette ground truth ne contient que des produits absents de l'historique ; la baseline ne peut en trouver aucun." data-ko="Non : la baseline ne propose que des produits de l'historique, et cette ground truth les exclut tous. Le 0 vient de la définition, pas d'une erreur."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 3 ============ -->
+  <section class="section" data-sec="3" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">3</span><span class="sec-title">ALS sur implicit feedback (en séance)</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>20 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 3 : partie 3 (matrix factorization, ALS, collaborative filtering with Spark, implicit feedback).</p>
+<p><strong>Pourquoi cette étape.</strong> Les baselines n'apprennent rien des autres utilisateurs. Le collaborative filtering, lui, s'appuie sur eux. Avec 16,7 milliards de cases, le memory-based est hors de portée : on apprend un modèle, par matrix factorization.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · la matrix factorization donne à chaque utilisateur et à chaque produit un vecteur de f latent factors ; le score d'un couple est leur produit scalaire. L'<strong>ALS</strong> fixe les vecteurs des produits pour calculer ceux des utilisateurs, puis l'inverse ; chaque vecteur se calcule indépendamment, donc le calcul se distribue.</div></div>
+<h3>Preference et confidence</h3>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · ici <code class="i">r</code> n'est pas une note : c'est un nombre d'événements. Le modèle en tire deux quantités. <strong>Preference</strong> : p = 1 si r &gt; 0, sinon 0 ; ce que l'on suppose du goût. <strong>Confidence</strong> : c = 1 + α r ; à quel point on croit cette preference. Exemple du cours, α = 1 : r = 3 donne p = 1 et c = 4 ; r = 0 donne p = 0 et c = 1.</div></div>
+<div class="reflect"><label for="r4"><span class="rn">R4</span>Un utilisateur a 4 événements sur le produit P, 1 sur le produit Q et aucun sur le produit R. Avec α = 10, calculez la preference et la confidence des trois couples. Que signifie pour le modèle la valeur obtenue pour R : « n'aime pas » ou autre chose ?</label><textarea id="r4" data-label="R4 — preference et confidence"></textarea><div class="saved"></div></div>
+<h3>Entraîner le modèle</h3>
+<p>Spark 3.2.4 tourne dans le conteneur du cours. Le script <code class="i">spark.sh</code>, fourni, y lance votre script. Il s'appelle avec deux arguments : <code class="i">rank</code> (le nombre f de latent factors) et <code class="i">alpha</code>.</p>
+<div style="margin:.7rem 0;line-height:2.4"><span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">interactions.parquet</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:var(--navy);color:#fff">ALS.fit</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">modèle : X et Y</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:var(--navy);color:#fff">recommendForUserSubset</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">10 produits par utilisateur</span></div>
+<div class="note info"><i class="ti ti-pencil" aria-hidden="true"></i><div><strong>À vous de jouer</strong> · complétez les trois paramètres marqués <code class="i">___</code> : un booléen, une variable du script, une chaîne de caractères.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab3/als.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 3, sections 3 et 4 : ALS de Spark sur implicit feedback. Usage : bash lab3/spark.sh als.py RANK ALPHA&quot;&quot;&quot;
+import sys
+import time
+
+from pyspark.ml.recommendation import ALS
+from pyspark.sql import SparkSession
+from pyspark.sql import functions as F
+
+rank, alpha = int(sys.argv[1]), float(sys.argv[2])
+D = &quot;file:///lab3/donnees&quot;
+spark = SparkSession.builder.appName(&quot;lab3-als&quot;).getOrCreate()
+spark.sparkContext.setLogLevel(&quot;ERROR&quot;)
+
+r = spark.read.parquet(f&quot;{D}/interactions.parquet&quot;).select(&quot;user&quot;, &quot;item&quot;, &quot;r&quot;)
+actifs = spark.read.parquet(f&quot;{D}/users_actifs.parquet&quot;)
+
+als = ALS(userCol=&quot;user&quot;, itemCol=&quot;item&quot;, ratingCol=&quot;r&quot;, rank=rank, regParam=0.1, maxIter=10, seed=42,
+          implicitPrefs=___,       # À COMPLÉTER : r est un nombre d&#x27;événements, pas un rating
+          alpha=___,               # À COMPLÉTER : le coefficient de la confidence, reçu en argument
+          coldStartStrategy=___)   # À COMPLÉTER : retirer les prédictions NaN
+
+t = time.perf_counter()
+modele = als.fit(r)
+print(f&quot;[coût] fit, rank = {rank}, alpha = {alpha:g} : {time.perf_counter() - t:.1f} s&quot;, flush=True)
+
+# Une liste de 10 produits pour chaque utilisateur actif le jour de test ; une ligne par (user, rang, item)
+t = time.perf_counter()
+recs = modele.recommendForUserSubset(actifs, 10)
+listes = (recs.select(&quot;user&quot;, F.posexplode(&quot;recommendations&quot;).alias(&quot;pos&quot;, &quot;rec&quot;))
+              .select(&quot;user&quot;, (F.col(&quot;pos&quot;) + 1).alias(&quot;rang&quot;), F.col(&quot;rec.item&quot;).alias(&quot;item&quot;)))
+listes.coalesce(1).write.mode(&quot;overwrite&quot;).parquet(f&quot;{D}/recs_als_{rank}_{alpha:g}.parquet&quot;)
+print(f&quot;[coût] recommandations : {time.perf_counter() - t:.1f} s&quot;, flush=True)
+
+modele.write().overwrite().save(f&quot;{D}/modele_als_{rank}_{alpha:g}&quot;)
+n = spark.read.parquet(f&quot;{D}/recs_als_{rank}_{alpha:g}.parquet&quot;).count()
+print(&quot;Contrôle réussi :&quot;, n, &quot;recommandations écrites, modèle sauvegardé&quot;)
+spark.stop()</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab3/spark.sh als.py 10 1</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir deux lignes <code class="i">[coût]</code>, puis <code class="i">Contrôle réussi : 420040 recommandations écrites</code>. Le premier lancement est plus long : il télécharge l'image du conteneur et installe numpy.</span></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · notez le temps du <code class="i">fit</code> et celui des recommandations (environ une minute chacun lors du test préalable, sur 4 cœurs).</div></div>
+<p>Comparez maintenant l'ALS aux deux baselines, avec la mesure de la section 2.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab3/mesures.py tableau</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir les deux tableaux, avec une troisième ligne : <code class="i">als_10_1</code>.</span></div>
+<div class="reflect"><label for="r5"><span class="rn">R5</span>Comparez l'ALS aux deux baselines, sur chacune des deux ground truths. Dans quel cas une règle sans apprentissage fait-elle mieux que l'ALS, et pourquoi ? Quelle ground truth correspond à l'objectif « faire découvrir un produit » ?</label><textarea id="r5" data-label="R5 — ALS contre baselines"></textarea><div class="saved"></div></div>
+<div class="note warn"><i class="ti ti-player-stop" aria-hidden="true"></i><div>Fin de la partie prévue en séance : ce qui n'est pas terminé se fait à la maison. Les fichiers de <code class="i">lab3/donnees/</code> restent dans le Codespace quand il est arrêté : ne le supprimez pas. <strong>Arrêtez le Codespace</strong> avant de partir.</div></div>
+<div class="quiz" data-q="q3" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Pendant l'ALS, pourquoi tous les vecteurs des utilisateurs peuvent-ils se calculer en parallèle ?</p><button class="opt" type="button" data-v="a">Parce que les utilisateurs ont tous le même nombre de produits</button><button class="opt" type="button" data-v="b">Parce que, les vecteurs des produits étant fixés, le vecteur d'un utilisateur ne dépend que de ses propres interactions</button><button class="opt" type="button" data-v="c">Parce que Spark copie la matrice sur chaque cœur</button><div class="fb" data-ok="Exact : c'est ce qui distingue l'ALS du SGD, dont chaque mise à jour dépend de la précédente." data-ko="Non : quand les vecteurs des produits sont fixés, chaque utilisateur se résout seul, avec ses propres interactions. Aucun calcul n'attend le résultat d'un autre."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 4 ============ -->
+  <section class="section" data-sec="4" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">4</span><span class="sec-title">Hyperparamètres et coverage</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>15 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 3 : partie 3 (paramètres de l'ALS), partie 6 (résultats sur REES46, coverage et popularity bias).</p>
+<p><strong>Pourquoi cette étape.</strong> Le modèle de la section 3 utilise les réglages par défaut. Deux questions restent : un autre réglage fait-il mieux, et que recommande réellement le modèle ?</p>
+<h3>Un second réglage</h3>
+<p>Relancez le même script avec 32 latent factors et α = 10 : des vecteurs plus riches, et plus de poids donné aux couples souvent observés.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>bash lab3/spark.sh als.py 32 10</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab3/mesures.py tableau</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir une quatrième ligne dans chaque tableau : <code class="i">als_32_10</code>.</span></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · notez le temps du second <code class="i">fit</code> et comparez-le au premier.</div></div>
+<div class="reflect"><label for="r6"><span class="rn">R6</span>Que change le passage de (rank 10, α 1) à (rank 32, α 10), en précision et en temps ? Les deux réglages ont été comparés sur le jour de test lui-même : pourquoi est-ce une réserve, et que faudrait-il ajouter au découpage pour la lever ?</label><textarea id="r6" data-label="R6 — réglage et réserve"></textarea><div class="saved"></div></div>
+<h3>Ce que le modèle recommande</h3>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · la <strong>coverage</strong> est la part du catalogue qui apparaît dans au moins une liste. Le <strong>popularity bias</strong> : un modèle recommande les produits populaires bien au-delà de leur poids réel. Exemple : la popularity propose 10 produits sur 63 664, soit une coverage de 0,02 %.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab3/coverage.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 3, section 4 : coverage et part des produits populaires dans les listes.&quot;&quot;&quot;
+from commun import chemin, connexion, modeles
+from mesures import source
+
+con = connexion()
+I = chemin(&quot;interactions.parquet&quot;)
+catalogue = con.execute(f&quot;SELECT count(DISTINCT item) FROM &#x27;{I}&#x27;&quot;).fetchone()[0]
+con.execute(f&quot;&quot;&quot;CREATE TEMP TABLE top100 AS
+                SELECT item FROM &#x27;{I}&#x27; GROUP BY item ORDER BY count(*) DESC, item LIMIT 100&quot;&quot;&quot;)
+
+print(&quot;Catalogue :&quot;, catalogue, &quot;produits&quot;)
+for nom, recs in modeles().items():
+    distincts, total, populaires = con.execute(f&quot;&quot;&quot;
+        SELECT count(DISTINCT item), count(*), count(*) FILTER (WHERE item IN (SELECT item FROM top100))
+        FROM {source(recs)}&quot;&quot;&quot;).fetchone()
+    print(f&quot;{nom:22s} produits recommandés = {distincts:5d}   recommandations = {total}   dont top 100 = {populaires}&quot;)</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab3/coverage.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir, pour chaque liste, le nombre de produits distincts recommandés, le nombre total de recommandations et le nombre de celles qui portent sur les 100 produits les plus populaires.</span></div>
+<div class="reflect"><label for="r7"><span class="rn">R7</span>Calculez la coverage de chaque modèle, et la part de ses recommandations qui portent sur les 100 produits les plus populaires. Comparez cette part au poids réel de ces 100 produits, calculé en R1. Qui est lésé par cet écart ?</label><textarea id="r7" data-label="R7 — coverage et popularity bias"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q4" data-answer="c"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Un modèle a le meilleur NDCG@10 et une coverage de 0,3 %. Que peut-on en dire ?</p><button class="opt" type="button" data-v="a">Il est le meilleur : la coverage ne compte pas</button><button class="opt" type="button" data-v="b">Il est mauvais : il faut une coverage de 100 %</button><button class="opt" type="button" data-v="c">Il est précis, mais il ne montre qu'une très petite part du catalogue : les deux mesures se lisent ensemble</button><div class="fb" data-ok="Exact : la précision dit si la liste plaît, la coverage dit ce que le catalogue y gagne. Une seule mesure ne suffit pas." data-ko="Non : ni l'une ni l'autre ne suffit seule. Un modèle précis qui ne montre que quelques produits laisse le reste du catalogue invisible."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 5 ============ -->
+  <section class="section" data-sec="5" data-part="1">
+    <button class="sec-head" type="button"><span class="sec-num">5</span><span class="sec-title">Décision hors ligne</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>10 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 3 : partie 6 (résultats sur REES46), conclusion (comparer les modèles par un test d'hypothèse).</p>
+<p><strong>Pourquoi cette étape.</strong> Deux moyennes différentes ne prouvent pas qu'un modèle est meilleur : l'écart peut venir des utilisateurs du test. On compare donc les modèles <strong>utilisateur par utilisateur</strong>, et on donne un intervalle de confiance à l'écart.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · pour chaque utilisateur, on calcule la différence entre le NDCG du modèle et celui de la popularity. L'intervalle de confiance à 95 % de la moyenne de ces différences vaut : moyenne ± 1,96 × écart-type / √n. S'il contient 0, l'écart n'est pas établi.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab3/decision.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 3, section 5 : chaque modèle comparé à la popularity, utilisateur par utilisateur.&quot;&quot;&quot;
+import math
+
+from commun import chemin, connexion, modeles
+from mesures import VERITES, par_utilisateur, source
+
+con = connexion()
+listes = modeles()
+for titre, fichier in VERITES.items():
+    print(f&quot;--- Vérité terrain : {titre}&quot;)
+    verite = source(chemin(fichier))
+    base = par_utilisateur(con, source(listes[&quot;popularity&quot;]), verite).set_index(&quot;user&quot;).ndcg
+    for nom, recs in listes.items():
+        if nom == &quot;popularity&quot;:
+            continue
+        ndcg = par_utilisateur(con, source(recs), verite).set_index(&quot;user&quot;).ndcg
+        d = ndcg - base                               # différence pour chaque utilisateur
+        marge = 1.96 * d.std() / math.sqrt(len(d))    # demi-largeur de l&#x27;intervalle de confiance à 95 %
+        print(f&quot;{nom:22s} NDCG@10 = {ndcg.mean():.4f}   différence avec popularity = {d.mean():+.4f}&quot;
+              f&quot;   intervalle à 95 % = [{d.mean() - marge:+.4f} ; {d.mean() + marge:+.4f}]&quot;)
+print(&quot;Listes et modèles sauvegardés dans lab3/donnees/ :&quot;, &quot;, &quot;.join(listes))</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab3/decision.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir, pour chaque ground truth, une ligne par modèle avec sa différence à la popularity et un intervalle entre crochets.</span></div>
+<div class="reflect"><label for="r8"><span class="rn">R8</span>Sur les achats de produits jamais consultés, quels modèles font mieux que la popularity de façon établie ? Justifiez avec les intervalles. Quel modèle enverriez-vous en test en ligne, et contre quel modèle de référence ?</label><textarea id="r8" data-label="R8 — modèle à tester en ligne"></textarea><div class="saved"></div></div>
+<div class="note warn"><i class="ti ti-player-stop" aria-hidden="true"></i><div>Les listes et les deux modèles sont sauvegardés dans <code class="i">lab3/donnees/</code> : la partie 2 et le Lab 5 les réutilisent. Si vous vous arrêtez ici, envoyez la partie 1, puis <strong>arrêtez le Codespace</strong>.</div></div>
+<div class="quiz" data-q="q5" data-answer="a"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">L'intervalle de confiance de la différence entre un modèle et la popularity est [−0,001 ; +0,014]. Que conclure ?</p><button class="opt" type="button" data-v="a">L'écart n'est pas établi : l'intervalle contient 0</button><button class="opt" type="button" data-v="b">Le modèle est meilleur : la moyenne est positive</button><button class="opt" type="button" data-v="c">Le modèle est moins bon : la borne basse est négative</button><div class="fb" data-ok="Exact : tant que 0 est dans l'intervalle, les données ne permettent pas de départager les deux modèles." data-ko="Non : l'intervalle contient 0. Avec ces utilisateurs, on ne peut affirmer ni que le modèle est meilleur, ni qu'il est moins bon."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ RENDU PARTIE 1 ============ -->
+  <div class="final">
+    <h2>Rendre la partie 1</h2>
+    <p>Cliquez sur <strong>Envoyer la partie 1</strong> quand elle est terminée, au plus tard l'avant-veille du Lab 4. Vous pouvez renvoyer : seul le dernier envoi compte.</p>
+    <p style="font-size:12.5px;color:var(--muted)">Vos réponses sont enregistrées dans ce navigateur uniquement. Si vous changez de poste ou videz les données du navigateur, elles seront perdues : envoyez avant de fermer.</p>
+    <div class="btn-row">
+      <button class="btn primary" type="button" data-send="1"><i class="ti ti-send" aria-hidden="true"></i>Envoyer la partie 1</button>
+      <button class="btn ghost" type="button" data-export="1"><i class="ti ti-download" aria-hidden="true"></i>Télécharger une copie</button>
+    </div>
+    <div class="export-msg" id="exportmsg1" role="status"></div>
+  </div>
+
+  <div class="part-head"><h2>Partie 2 — Item-based et test A/B</h2><p>environ 1 h · notée sur 8 · à rendre l'avant-veille du Lab 4. Elle se déverrouille quand la partie 1 est terminée.</p></div>
+
+  <!-- ============ SECTION 6 ============ -->
+  <section class="section" data-sec="6" data-part="2">
+    <button class="sec-head" type="button"><span class="sec-num">6</span><span class="sec-title">Item-based CF par co-consultation</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>20 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 3 : partie 2 (similarity function, user-based et item-based CF), chapitre 1 (similarité de Jaccard, MinHash et LSH).</p>
+<p><strong>Pourquoi cette étape.</strong> L'ALS est un modèle model-based. Le cours présente une autre famille, plus simple à expliquer : le memory-based. Le user-based est hors de portée ici (262 638 utilisateurs à comparer deux à deux) ; l'<strong>item-based</strong>, lui, compare les produits, moins nombreux et plus stables.</p>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · item-based CF : « si vous aimez ceci, vous aimerez peut-être cela ». On mesure la similarité de deux produits d'après les utilisateurs qui les ont consultés. <strong>Similarité de Jaccard</strong> de deux produits i et j : nombre d'utilisateurs communs, divisé par le nombre d'utilisateurs de i ou de j. Exemple : i consulté par 40 utilisateurs, j par 30, dont 10 en commun : 10 / (40 + 30 − 10) = 0,17.</div></div>
+<div style="margin:.7rem 0;line-height:2.4"><span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">couples utilisateur-produit</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">paires de produits</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:var(--navy);color:#fff">similarité de Jaccard</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">20 neighbors par produit</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:var(--navy);color:#fff">score : somme des similarités</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">10 produits par utilisateur</span></div>
+<div class="note info"><i class="ti ti-pencil" aria-hidden="true"></i><div><strong>À vous de jouer</strong> · complétez la ligne marquée <code class="i">___</code> : une expression SQL entre guillemets. <code class="i">p.communs</code> est le nombre d'utilisateurs communs aux deux produits ; <code class="i">a.n</code> et <code class="i">b.n</code> sont les nombres d'utilisateurs de chacun.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab3/item_based.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 3, section 6 : item-based CF par co-consultation, calcul exact en DuckDB.&quot;&quot;&quot;
+from commun import N, Chrono, chemin, connexion
+from mesures import tableau
+
+con = connexion()
+I = chemin(&quot;interactions.parquet&quot;)
+ACTIFS = chemin(&quot;users_actifs.parquet&quot;)
+MIN_USERS = 20   # produits gardés : consultés par au moins 20 utilisateurs
+VOISINS = 20     # neighbors gardés par produit
+
+# Similarité de Jaccard de deux produits i et j : utilisateurs communs / utilisateurs de i ou de j
+# communs : utilisateurs qui ont consulté i et j ; a.n et b.n : utilisateurs de i, de j
+JACCARD = ___  # À COMPLÉTER : expression SQL
+
+with Chrono(&quot;similarités produit-produit&quot;):
+    con.execute(f&quot;&quot;&quot;CREATE TEMP TABLE pop AS
+                    SELECT item, count(*) AS n FROM &#x27;{I}&#x27; GROUP BY item HAVING count(*) &gt;= {MIN_USERS}&quot;&quot;&quot;)
+    con.execute(f&quot;&quot;&quot;CREATE TEMP TABLE c AS
+                    SELECT &quot;user&quot;, item FROM &#x27;{I}&#x27; WHERE item IN (SELECT item FROM pop)&quot;&quot;&quot;)
+    con.execute(&quot;&quot;&quot;CREATE TEMP TABLE paires AS
+                   SELECT x.item AS i, y.item AS j, count(*) AS communs
+                   FROM c x JOIN c y ON x.&quot;user&quot; = y.&quot;user&quot; AND x.item &lt;&gt; y.item GROUP BY 1, 2&quot;&quot;&quot;)
+    con.execute(f&quot;&quot;&quot;CREATE TEMP TABLE voisins AS
+                    SELECT i, j, sim FROM (
+                        SELECT p.i, p.j, {JACCARD} AS sim,
+                               row_number() OVER (PARTITION BY p.i ORDER BY {JACCARD} DESC, p.j) AS k
+                        FROM paires p JOIN pop a ON a.item = p.i JOIN pop b ON b.item = p.j)
+                    WHERE k &lt;= {VOISINS}&quot;&quot;&quot;)
+produits, paires = con.execute(&quot;SELECT (SELECT count(*) FROM pop), (SELECT count(*) FROM paires) / 2&quot;).fetchone()
+print(&quot;Produits gardés :&quot;, produits, &quot;; paires de produits ayant au moins un utilisateur commun :&quot;, int(paires))
+print(&quot;Exemple, les 3 produits les plus proches du produit le plus populaire :&quot;)
+print(con.execute(&quot;&quot;&quot;SELECT i, j, round(sim, 3) AS jaccard FROM voisins
+                     WHERE i = (SELECT item FROM pop ORDER BY n DESC, item LIMIT 1) ORDER BY sim DESC LIMIT 3&quot;&quot;&quot;).fetchall())
+
+# Score d&#x27;un produit j pour un utilisateur : somme des similarités entre j et les produits qu&#x27;il a consultés
+with Chrono(&quot;listes item-based&quot;):
+    con.execute(f&quot;&quot;&quot;COPY (
+        SELECT &quot;user&quot;, rang, item FROM (
+            SELECT &quot;user&quot;, j AS item, row_number() OVER (PARTITION BY &quot;user&quot; ORDER BY score DESC, j) AS rang
+            FROM (SELECT c.&quot;user&quot;, v.j, sum(v.sim) AS score
+                  FROM c JOIN &#x27;{ACTIFS}&#x27; a ON c.&quot;user&quot; = a.&quot;user&quot; JOIN voisins v ON v.i = c.item
+                  GROUP BY c.&quot;user&quot;, v.j))
+        WHERE rang &lt;= {N}) TO &#x27;{chemin(&quot;recs_item_based.parquet&quot;)}&#x27; (FORMAT parquet)&quot;&quot;&quot;)
+
+tableau(con)</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab3/item_based.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir deux lignes <code class="i">[coût]</code>, le nombre de produits gardés et de paires, un exemple de trois neighbors, puis les deux tableaux avec une ligne de plus : <code class="i">item_based</code>.</span></div>
+<div class="note info cout"><i class="ti ti-gauge" aria-hidden="true"></i><div><strong>Mesure de coût</strong> · notez le temps du calcul des similarités et comparez-le au temps du <code class="i">fit</code> de l'ALS.</div></div>
+<p>Relancez la comparaison à la popularity, puis la coverage : les deux incluent maintenant le modèle item-based.</p>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab3/decision.py</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab3/coverage.py</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir une ligne <code class="i">item_based</code> de plus dans chaque tableau. Gardez sa coverage : la synthèse l'utilise.</span></div>
+<div class="reflect"><label for="r9"><span class="rn">R9</span>Item-based ou ALS : comparez la précision sur chacune des deux ground truths (avec les intervalles), puis le coût. Lequel des deux s'explique le plus simplement à un client, et par quelle phrase ?</label><textarea id="r9" data-label="R9 — item-based ou ALS"></textarea><div class="saved"></div></div>
+<h3>Et si le calcul exact devenait trop long ?</h3>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · le calcul exact compare toutes les paires de produits qui ont un utilisateur commun. Le chapitre 1 a présenté une autre voie : MinHash résume chaque produit par une signature, et le LSH découpe cette signature en b bandes de r valeurs. Deux produits de similarité J deviennent candidats avec la probabilité 1 − (1 − J<sup>r</sup>)<sup>b</sup> ; le seuil se situe vers J* = (1 / b)<sup>1/r</sup>.</div></div>
+<div class="reflect"><label for="r10"><span class="rn">R10</span>Avec 100 valeurs MinHash par signature, deux réglages sont possibles : (r = 4, b = 25) ou (r = 5, b = 20). Calculez J* pour chacun, puis la probabilité d'être candidat pour J = 0,2, J = 0,5 et J = 0,8. Quel réglage retrouve les paires de similarité supérieure à 0,5 ? Au vu du temps que vous avez mesuré pour le calcul exact, le LSH est-il nécessaire ici ?</label><textarea id="r10" data-label="R10 — dimensionner un LSH"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q6" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Pourquoi les similarités entre produits peuvent-elles se calculer à l'avance, une fois par jour par exemple ?</p><button class="opt" type="button" data-v="a">Parce qu'elles ne dépendent d'aucun utilisateur</button><button class="opt" type="button" data-v="b">Parce qu'elles changent lentement : un produit garde à peu près les mêmes produits proches d'un jour à l'autre</button><button class="opt" type="button" data-v="c">Parce que DuckDB ne sait pas les calculer en ligne</button><div class="fb" data-ok="Exact : c'est l'avantage de l'item-based ; au moment de servir, il ne reste qu'à additionner des similarités déjà calculées." data-ko="Non : les similarités viennent bien des utilisateurs, mais elles évoluent lentement. On les calcule hors ligne et on les réutilise en ligne."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 7 ============ -->
+  <section class="section" data-sec="7" data-part="2">
+    <button class="sec-head" type="button"><span class="sec-num">7</span><span class="sec-title">Un test A/B simulé</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>25 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 3 : partie 7 (A/B testing, sample size et power, SRM, peeking).</p>
+<p><strong>Pourquoi cette étape.</strong> L'évaluation hors ligne repose sur des achats faits sans voir vos recommandations. Elle ne dit pas ce que les utilisateurs feraient en les voyant. Seul un test en ligne le dit : une partie des utilisateurs reçoit la liste de référence (A), l'autre la nouvelle liste (B), par tirage au hasard.</p>
+<div class="note info"><i class="ti ti-id" aria-hidden="true"></i><div><strong>Votre graine</strong> : remplacez <code class="i">GRAINE</code> par votre numéro dans la liste de la classe. Elle fixe l'effet que vous cherchez et tire votre expérience : vos mesures sont les vôtres.</div></div>
+<div style="margin:.7rem 0;line-height:2.4"><span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:var(--navy);color:#fff">sample size</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:#fff;color:inherit">tirage au hasard 50 / 50</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:var(--navy);color:#fff">contrôle des effectifs : SRM</span> <span style="color:var(--muted);padding:0 4px" aria-hidden="true">&rarr;</span> <span style="display:inline-block;padding:6px 10px;margin:3px 0;border:1.5px solid var(--navy);border-radius:6px;font-size:13px;background:var(--navy);color:#fff">lecture de l'écart, une seule fois</span></div>
+<h3>Avant le test : le sample size</h3>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · pour un seuil de 5 % et une power de 0,80, il faut par groupe n ≈ 16 σ² / δ² utilisateurs. Pour un conversion rate π, σ² = π (1 − π). δ est l'écart <strong>absolu</strong> à détecter. Exemple du cours : π = 0,0938 et un effet relatif de 5 % donnent δ = 0,00469, puis n ≈ 61 830.</div></div>
+<h3>Pendant le test : le SRM</h3>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · avant de lire l'écart, on vérifie que les deux groupes ont les effectifs prévus. Test du χ² : somme, sur les deux groupes, de (observé − attendu)² / attendu. Exemple du cours : 61 857 et 59 929 utilisateurs, 60 893 attendus par groupe ; χ² = 2 × 964² / 60 893 = 30,52 ; la p-value est très petite : il y a un SRM, le résultat est à rejeter. Seuil utilisé dans ce cours : p-value inférieure à 0,0005.</div></div>
+<div class="note info"><i class="ti ti-pencil" aria-hidden="true"></i><div><strong>À vous de jouer</strong> · complétez les deux lignes marquées <code class="i">___</code>. Pour <code class="i">n</code>, utilisez <code class="i">PI</code> et <code class="i">delta</code>. Pour <code class="i">chi2</code>, utilisez <code class="i">n_a</code>, <code class="i">n_b</code> et <code class="i">attendu</code>, l'effectif attendu dans chaque groupe.</div></div>
+<div class="cmd"><div class="cmd-head"><span class="term fi"><i class="ti ti-file-code" aria-hidden="true"></i>Créer le fichier · lab3/ab_test.py</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>&quot;&quot;&quot;Lab 3, section 7 : un test A/B simulé. Usage : ab_test.py GRAINE (votre numéro dans la liste)&quot;&quot;&quot;
+import math
+import sys
+
+import numpy as np
+
+from commun import Chrono, journaux_du_test
+
+graine = int(sys.argv[1])
+rng = np.random.default_rng(graine)
+PI = 0.0938                               # conversion rate mesuré sur REES46 (7 jours)
+effet = [0.04, 0.05, 0.06][graine % 3]    # effet relatif que l&#x27;on veut détecter
+delta = PI * effet                        # minimum detectable effect, en écart absolu
+print(f&quot;Conversion rate : {PI} ; effet relatif visé : {effet:.0%} ; delta = {delta:.5f}&quot;)
+
+
+def p_value_z(xa, na, xb, nb):
+    &quot;&quot;&quot;Test z de deux proportions, bilatéral : p-value de l&#x27;écart entre les conversion rates de A et de B.&quot;&quot;&quot;
+    p = (xa + xb) / (na + nb)
+    z = (xb / nb - xa / na) / np.sqrt(p * (1 - p) * (1 / na + 1 / nb))
+    return np.vectorize(math.erfc)(np.abs(z) / math.sqrt(2))
+
+
+# 1. Sample size : règle n = 16 sigma² / delta², pour un seuil de 5 % et une power de 0,80
+n = ___  # À COMPLÉTER : nombre d&#x27;utilisateurs par groupe, d&#x27;après PI et delta
+n = math.ceil(n / 1000) * 1000
+print(&quot;Sample size retenu :&quot;, n, &quot;utilisateurs par groupe&quot;)
+
+# 2. Deux journaux du même test, X et Y. Dans l&#x27;un des deux, une partie des visites n&#x27;a pas été enregistrée.
+for lettre, (n_a, n_b, x_a, x_b) in zip(&quot;XY&quot;, journaux_du_test(rng, n, PI, delta, graine)):
+    attendu = (n_a + n_b) / 2
+    chi2 = ___  # À COMPLÉTER : statistique du chi-deux sur les effectifs n_a et n_b
+    p_srm = math.erfc(math.sqrt(chi2 / 2))                       # p-value du chi-deux à 1 degré de liberté
+    print(f&quot;Journal {lettre} : A = {n_a}, B = {n_b} (part de B : {n_b / (n_a + n_b):.4f}) ; chi2 = {chi2:.2f}, p-value SRM = {p_srm:.2g}&quot;)
+    print(f&quot;            conversion A = {x_a / n_a:.5f}, B = {x_b / n_b:.5f}, écart = {x_b / n_b - x_a / n_a:+.5f},&quot;
+          f&quot; p-value de l&#x27;écart = {float(p_value_z(x_a, n_a, x_b, n_b)):.2g}&quot;)
+
+# 3. Peeking : 5 000 tests A/A (aucun effet), une lecture par jour pendant 28 jours
+with Chrono(&quot;simulation du peeking&quot;):
+    jours, essais = 28, 5000
+    par_jour = n // jours
+    x_a = rng.binomial(par_jour, PI, (essais, jours)).cumsum(axis=1)
+    x_b = rng.binomial(par_jour, PI, (essais, jours)).cumsum(axis=1)
+    effectif = par_jour * np.arange(1, jours + 1)
+    p = p_value_z(x_a, effectif, x_b, effectif)
+print(f&quot;Tests A/A déclarés significatifs : à la dernière lecture seulement = {(p[:, -1] &lt; 0.05).mean():.4f} ;&quot;
+      f&quot; à au moins une des {jours} lectures = {(p &lt; 0.05).any(axis=1).mean():.4f}&quot;)</code></pre></div>
+<div class="cmd"><div class="cmd-head"><span class="term cs"><i class="ti ti-terminal-2" aria-hidden="true"></i>Codespace · terminal</span><button class="copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i>Copier</button></div><pre><code>python lab3/ab_test.py GRAINE</code></pre></div>
+<div class="expect"><i class="ti ti-eye" aria-hidden="true"></i><span>Vous devez voir votre effet visé et votre sample size, puis deux journaux, X et Y, chacun sur deux lignes, puis une ligne <code class="i">[coût]</code> et la part des tests A/A déclarés significatifs.</span></div>
+<p>Les journaux X et Y décrivent <strong>le même test</strong>. Dans l'un des deux, une partie des visites n'a pas été enregistrée. À vous de dire lequel.</p>
+<div class="reflect"><label for="r11"><span class="rn">R11</span>Refaites à la main le calcul de votre sample size (σ², δ, n). Votre site reçoit 20 000 nouveaux utilisateurs par semaine, partagés entre A et B : combien de semaines le test dure-t-il ? Que deviendrait n si l'on voulait détecter un effet deux fois plus petit ?</label><textarea id="r11" data-label="R11 — sample size et durée"></textarea><div class="saved"></div></div>
+<div class="reflect"><label for="r12"><span class="rn">R12</span>Lequel des journaux X et Y présente un SRM ? Justifiez avec le χ² et la p-value. Comparez l'écart de conversion rate mesuré dans les deux journaux : que fait le défaut au résultat, et que décidez-vous pour ce journal ?</label><textarea id="r12" data-label="R12 — SRM et décision"></textarea><div class="saved"></div></div>
+<h3>Ne pas lire trop tôt : le peeking</h3>
+<div class="note info"><i class="ti ti-book" aria-hidden="true"></i><div><strong>Rappel du cours</strong> · le seuil de 5 % vaut pour une seule lecture, à la taille prévue. Lire la p-value chaque jour et s'arrêter dès qu'elle passe sous 0,05 multiplie les occasions de faux positif.</div></div>
+<div class="reflect"><label for="r13"><span class="rn">R13</span>Dans votre simulation, aucun effet n'existe. Quelle part des tests est déclarée significative avec une seule lecture, puis avec une lecture par jour ? Expliquez l'écart en deux phrases.</label><textarea id="r13" data-label="R13 — peeking"></textarea><div class="saved"></div></div>
+<div class="quiz" data-q="q7" data-answer="c"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Le groupe B reçoit 49,2 % des utilisateurs au lieu de 50 %, et son conversion rate est nettement meilleur. Que faire ?</p><button class="opt" type="button" data-v="a">Mettre B en ligne : l'écart de répartition est négligeable</button><button class="opt" type="button" data-v="b">Prolonger le test jusqu'à retrouver 50 %</button><button class="opt" type="button" data-v="c">Tester le SRM ; s'il est avéré, rejeter le résultat et chercher la cause</button><div class="fb" data-ok="Exact : un petit écart de répartition peut cacher une perte d'utilisateurs liée au résultat, qui fausse l'effet mesuré." data-ko="Non : sur des dizaines de milliers d'utilisateurs, 0,8 point d'écart n'est pas dû au hasard. On teste le SRM avant de lire l'effet."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 8 ============ -->
+  <section class="section" data-sec="8" data-part="2">
+    <button class="sec-head" type="button"><span class="sec-num">8</span><span class="sec-title">Synthèse</span><span class="sec-time"><i class="ti ti-clock" aria-hidden="true"></i>15 min</span><span class="sec-status">À faire</span></button>
+    <div class="sec-body">
+<p style="font-size:12.5px;color:var(--muted)">Cours, chapitre 3 : conclusion (building your model).</p>
+<p><strong>Pourquoi cette étape.</strong> Le lab a produit des mesures de nature différente : précision, coverage, coût, puis ce qu'un test en ligne exige. La synthèse les réunit en une recommandation.</p>
+<p>Aucun calcul n'est à lancer ici. Rassemblez vos résultats dans ce tableau avant de répondre :</p>
+<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13.5px;margin:.6rem 0"><tr><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Modèle</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">NDCG@10, tous les achats</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">NDCG@10, achats jamais consultés</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Coverage</th><th style="text-align:left;padding:5px 10px;border-bottom:2px solid var(--navy)">Coût (temps)</th></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Popularity</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Derniers produits consultés</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">ALS (rank 32, α 10)</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td></tr><tr><td style="padding:5px 10px;border-bottom:1px solid #ddd">Item-based</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td><td style="padding:5px 10px;border-bottom:1px solid #ddd">…</td></tr></table></div>
+<div class="reflect"><label for="r14"><span class="rn">R14</span>Synthèse (une page au plus) : recommandez au site une chaîne de recommandation. Précisez le ou les modèles retenus et pour quel objectif (rappeler un produit vu, en faire découvrir un), la mesure suivie hors ligne, le coût, puis le test A/B à mener : modèle de référence, métrique, sample size, contrôles. Utilisez vos chiffres. Citez un résultat qui ferait changer votre recommandation.</label><textarea id="r14" data-label="R14 — recommandation"></textarea><div class="saved"></div></div>
+<div class="note warn"><i class="ti ti-player-stop" aria-hidden="true"></i><div>Envoyez les deux parties, téléchargez une copie de vos réponses, puis <strong>arrêtez le Codespace</strong>. Ne le supprimez pas : le Lab 5 réutilise le modèle ALS.</div></div>
+<div class="quiz" data-q="q8" data-answer="b"><div class="quiz-tag"><i class="ti ti-help-circle" aria-hidden="true"></i>Question de validation</div><p class="q">Un modèle gagne hors ligne avec un NDCG@10 nettement supérieur. Que reste-t-il à prouver ?</p><button class="opt" type="button" data-v="a">Rien : le NDCG mesure déjà le comportement des utilisateurs</button><button class="opt" type="button" data-v="b">Qu'il change le comportement de vrais utilisateurs : c'est le rôle du test A/B</button><button class="opt" type="button" data-v="c">Qu'il est plus rapide à entraîner</button><div class="fb" data-ok="Exact : hors ligne, le modèle retrouve le passé ; en ligne, on mesure s'il change ce que les utilisateurs font." data-ko="Non : la ground truth vient d'utilisateurs qui n'ont pas vu ces recommandations. Seul un test en ligne dit ce qu'ils font en les voyant."></div></div>
+<button class="done-btn" type="button" disabled><i class="ti ti-check" aria-hidden="true"></i>Section terminée</button>
+<div class="done-hint">Répondez à la question de validation pour débloquer ce bouton.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION BONUS ============ -->
+  <section class="section bonus" data-sec="bonus">
+    <button class="sec-head" type="button"><span class="sec-num"><i class="ti ti-star" aria-hidden="true"></i></span><span class="sec-title">Pour aller plus loin (facultatif, non noté)</span><span class="sec-status">Facultatif</span></button>
+    <div class="sec-body">
+<p>Deux pistes, sans code fourni :</p>
+<ul style="margin:6px 0 0 18px">
+  <li>Retirez de chaque liste de l'ALS les produits que l'utilisateur a déjà consultés, puis refaites les deux tableaux. Que devient la mesure sur les achats jamais consultés ?</li>
+  <li>Combinez deux modèles (cours, partie 5, stratégie « mixed ») : 5 produits des derniers consultés, puis 5 produits de l'ALS. Comparez aux quatre modèles du lab.</li>
+</ul>
+    </div>
+  </section>
+
+  <!-- ============ RENDU PARTIE 2 ============ -->
+  <div class="final">
+    <h2>Rendre la partie 2</h2>
+    <p>Cliquez sur <strong>Envoyer la partie 2</strong> au plus tard l'avant-veille du Lab 4. Vérifiez que la partie 1 a bien été envoyée aussi.</p>
+    <p style="font-size:12.5px;color:var(--muted)">Vos réponses sont enregistrées dans ce navigateur uniquement. Si vous changez de poste ou videz les données du navigateur, elles seront perdues : envoyez avant de fermer.</p>
+    <div class="btn-row">
+      <button class="btn primary" type="button" data-send="2"><i class="ti ti-send" aria-hidden="true"></i>Envoyer la partie 2</button>
+      <button class="btn ghost" type="button" data-export="2"><i class="ti ti-download" aria-hidden="true"></i>Télécharger une copie</button>
+      <button class="btn danger" type="button" id="reset"><i class="ti ti-trash" aria-hidden="true"></i>Effacer mes réponses</button>
+    </div>
+    <div class="export-msg" id="exportmsg2" role="status"></div>
+  </div>
+  <div class="note info" style="margin-top:1.25rem"><i class="ti ti-lifebuoy" aria-hidden="true"></i><div>
+    <strong>En cas de problème</strong>
+    <ul style="margin:6px 0 0 18px">
+      <li><code class="i">NameError: name '___' is not defined</code> : une ligne « À COMPLÉTER » n'est pas remplie.</li>
+      <li><code class="i">Parser Error</code> ou <code class="i">Binder Error</code> de DuckDB : une expression SQL complétée est incorrecte, ou n'est pas entre guillemets.</li>
+      <li><code class="i">No files found that match the pattern</code> ou <code class="i">IO Error</code> : le script de la section précédente n'a pas été lancé, ou s'est arrêté avant la fin.</li>
+      <li><code class="i">KeyError: 'popularity'</code> : lancez d'abord <code class="i">python lab3/baselines.py</code>.</li>
+      <li>Archive incomplète : relancez <code class="i">python lab3/preparer_rees46.py</code> : le téléchargement reprend où il s'était arrêté.</li>
+      <li><code class="i">docker: command not found</code> ou <code class="i">Cannot connect to the Docker daemon</code> : le Codespace n'a pas fini de démarrer, ou ce n'est pas celui du dépôt du cours. Attendez une minute, puis relancez.</li>
+      <li>Le script Spark s'arrête sans <code class="i">Contrôle réussi</code> : relancez la commande ; si l'erreur parle de mémoire, fermez les autres programmes et vérifiez que la machine a 16 Go.</li>
+      <li>Spark ne démarre toujours pas : demandez à l'enseignant l'archive de secours des listes de l'ALS, puis lancez <code class="i">bash lab3/charger_secours.sh chemin/vers/secours-lab3-listes.tar.gz</code> et reprenez à la commande <code class="i">python lab3/mesures.py tableau</code>. Signalez-le dans votre réponse R5.</li>
+    </ul>
+  </div></div>
+
+  <footer>ENSIAS · Big Data Analytics · BI&amp;A · 2026-2027</footer>
+</main>
+
+<script>
+(function(){
+  // Adresse du script Google fournie par l'enseignant (voir le guide enseignant)
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbwIGriq5SYt4FccF6Wh2qLGHvatUwBrD9V6FztLf00nsNja4cugPbmVPeUNeYM1wVoi/exec';
+  var TP = 'BDA_LAB3';
+  var TITRE_EXPORT = '# Lab 3 — Recommandation : baselines, ALS, item-based et test A/B';
+  var KEY = 'ensias-bda-lab3-v1';
+  var TOTAL = 9;
+  var state = {done:[], quiz:{}, text:{}, nom:'', filiere:''};
+
+  function load(){ try{ var s = localStorage.getItem(KEY); if(s){ var p = JSON.parse(s); state = Object.assign(state, p); } }catch(e){} }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); return true; }catch(e){ return false; } }
+  load();
+
+  var sections = Array.prototype.slice.call(document.querySelectorAll('.section:not(.bonus)'));
+  var bonus = document.querySelector('.section.bonus');
+
+  function isDone(i){ return state.done.indexOf(i) !== -1; }
+  function unlocked(i){ return i === 0 || isDone(i-1); }
+
+  function refresh(){
+    sections.forEach(function(sec, i){
+      sec.classList.toggle('done', isDone(i));
+      sec.classList.toggle('locked', !unlocked(i));
+      var st = sec.querySelector('.sec-status');
+      st.textContent = isDone(i) ? 'Terminée' : (unlocked(i) ? 'À faire' : 'Verrouillée');
+      sec.querySelector('.sec-head').setAttribute('aria-expanded', sec.classList.contains('open') ? 'true' : 'false');
+      var btn = sec.querySelector('.done-btn');
+      var quizzes = sec.querySelectorAll('.quiz');
+      var allAnswered = Array.prototype.every.call(quizzes, function(q){ return state.quiz[q.dataset.q]; });
+      if(btn){
+        btn.disabled = !allAnswered || isDone(i);
+        btn.innerHTML = isDone(i) ? '<i class="ti ti-circle-check" aria-hidden="true"></i>Section terminée' : '<i class="ti ti-check" aria-hidden="true"></i>Section terminée';
+        var hint = sec.querySelector('.done-hint');
+        if(hint) hint.style.display = (allAnswered || isDone(i)) ? 'none' : 'block';
+      }
+    });
+    var n = state.done.length;
+    document.getElementById('pfill').style.width = Math.round(n / TOTAL * 100) + '%';
+    document.getElementById('plabel').textContent = n + ' / ' + TOTAL + ' sections terminées';
+  }
+
+  function openSection(sec){
+    sections.concat([bonus]).forEach(function(s){ if(s !== sec) s.classList.remove('open'); });
+    sec.classList.add('open');
+    refresh();
+  }
+
+  sections.forEach(function(sec, i){
+    sec.querySelector('.sec-head').addEventListener('click', function(){
+      if(!unlocked(i)) return;
+      if(sec.classList.contains('open')){ sec.classList.remove('open'); refresh(); }
+      else { openSection(sec); }
+    });
+    var btn = sec.querySelector('.done-btn');
+    if(btn) btn.addEventListener('click', function(){
+      if(!isDone(i)) state.done.push(i);
+      save();
+      sec.classList.remove('open');
+      if(sections[i+1]){ openSection(sections[i+1]); sections[i+1].scrollIntoView({behavior:'smooth', block:'start'}); }
+      refresh();
+    });
+  });
+  bonus.querySelector('.sec-head').addEventListener('click', function(){
+    if(bonus.classList.contains('open')) bonus.classList.remove('open'); else openSection(bonus);
+  });
+
+  // Questions de validation (réponse révélée après 3 s)
+  document.querySelectorAll('.quiz').forEach(function(q){
+    var id = q.dataset.q, answer = q.dataset.answer, fb = q.querySelector('.fb');
+    var opts = q.querySelectorAll('.opt');
+    function reveal(choice, instant){
+      opts.forEach(function(o){ o.disabled = true; if(o.dataset.v === choice) o.classList.add('chosen'); });
+      function show(){
+        opts.forEach(function(o){ if(o.dataset.v === answer) o.classList.add('right'); else if(o.dataset.v === choice) o.classList.add('wrong'); });
+        var ok = choice === answer;
+        fb.className = 'fb ' + (ok ? 'ok' : 'ko');
+        fb.textContent = ok ? fb.dataset.ok : fb.dataset.ko;
+        refresh();
+      }
+      if(instant) show();
+      else { fb.className = 'fb wait'; fb.textContent = 'Réponse enregistrée. Correction dans 3 secondes…'; setTimeout(show, 3000); }
+    }
+    opts.forEach(function(o){
+      o.addEventListener('click', function(){
+        if(state.quiz[id]) return;
+        state.quiz[id] = {choice:o.dataset.v, correct:o.dataset.v === answer};
+        save();
+        reveal(o.dataset.v, false);
+      });
+    });
+    if(state.quiz[id]) reveal(state.quiz[id].choice, true);
+  });
+
+  // Réponses écrites
+  document.querySelectorAll('.reflect textarea').forEach(function(t){
+    var info = t.parentNode.querySelector('.saved');
+    t.value = state.text[t.id] || '';
+    var timer;
+    t.addEventListener('input', function(){
+      state.text[t.id] = t.value;
+      clearTimeout(timer);
+      timer = setTimeout(function(){ info.textContent = save() ? 'Enregistré dans ce navigateur' : 'Enregistrement impossible : pensez à exporter vos réponses'; }, 400);
+    });
+  });
+
+  // Identité
+  var nom = document.getElementById('nom'), fil = document.getElementById('filiere');
+  nom.value = state.nom || ''; fil.value = state.filiere || '';
+  nom.addEventListener('input', function(){ state.nom = nom.value; save(); });
+  fil.addEventListener('change', function(){ state.filiere = fil.value; save(); });
+
+  // Boutons Copier
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click', function(){
+      var text = b.closest('.cmd').querySelector('pre').innerText.trim();
+      function done(){ b.classList.add('ok'); b.innerHTML = '<i class="ti ti-check" aria-hidden="true"></i>Copié'; setTimeout(function(){ b.classList.remove('ok'); b.innerHTML = '<i class="ti ti-copy" aria-hidden="true"></i>Copier'; }, 1600); }
+      if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
+      function fallback(){ var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); done(); }catch(e){} document.body.removeChild(ta); }
+    });
+  });
+
+  // Envoi et export par partie (Big Data Analytics) : partie 1 -> TP, partie 2 -> TP + '_P2'
+  function partieDe(p){
+    var secs = sections.filter(function(s){ return s.dataset.part === p; });
+    var faits = secs.filter(function(s){ return isDone(sections.indexOf(s)); }).length;
+    var qids = [], champs = [];
+    secs.forEach(function(s){
+      s.querySelectorAll('.quiz').forEach(function(q){ qids.push(q.dataset.q); });
+      s.querySelectorAll('.reflect textarea').forEach(function(t){ champs.push(t); });
+    });
+    var rep = qids.filter(function(k){ return state.quiz[k]; });
+    return {tp:(p === '1' ? TP : TP + '_P2'), secs:secs, faits:faits, champs:champs,
+      score:rep.filter(function(k){ return state.quiz[k].correct; }).length, repondues:rep.length};
+  }
+  document.querySelectorAll('[data-send]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var p = b.dataset.send, msg = document.getElementById('exportmsg' + p), P = partieDe(p);
+      if(!state.nom.trim()){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Indiquez votre nom en haut de la page avant d\'envoyer.'; nom.focus(); return; }
+      if(ENDPOINT.indexOf('http') !== 0){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Envoi non configuré par l\'enseignant : utilisez « Télécharger une copie ».'; return; }
+      var data = {tp:P.tp, date:new Date().toLocaleString('fr-FR'), nom:state.nom.trim(), filiere:'BI&A',
+        sections:P.faits + ' / ' + P.secs.length, score:P.score + ' / ' + P.repondues};
+      P.champs.forEach(function(t){ data[t.id.toUpperCase()] = (state.text[t.id] || '').trim(); });
+      b.disabled = true;
+      msg.style.color = 'var(--muted)'; msg.textContent = 'Envoi en cours…';
+      fetch(ENDPOINT, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(data)})
+        .then(function(){ msg.style.color = 'var(--success-text)'; msg.textContent = 'Partie ' + p + ' envoyée le ' + data.date + '.'; })
+        .catch(function(){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Échec de l\'envoi (connexion ?). Réessayez, ou téléchargez une copie et remettez-la à l\'enseignant.'; })
+        .then(function(){ b.disabled = false; });
+    });
+  });
+  document.querySelectorAll('[data-export]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var p = b.dataset.export, msg = document.getElementById('exportmsg' + p), P = partieDe(p);
+      if(!state.nom.trim()){ msg.style.color = 'var(--danger-text)'; msg.textContent = 'Indiquez votre nom en haut de la page avant d\'exporter.'; nom.focus(); return; }
+      var lines = [TITRE_EXPORT + ' — partie ' + p, '',
+        '- **Nom(s)** : ' + state.nom, '- **Export** : ' + new Date().toLocaleString('fr-FR'),
+        '- **Sections terminées** : ' + P.faits + ' / ' + P.secs.length,
+        '- **Questions de validation** : ' + P.score + ' bonne(s) réponse(s) sur ' + P.repondues + ' répondue(s)', '', '---', ''];
+      P.champs.forEach(function(t){ lines.push('## ' + t.dataset.label, '', (state.text[t.id] || '').trim() || '_(pas de réponse)_', ''); });
+      var blob = new Blob([lines.join('\n')], {type:'text/markdown;charset=utf-8'});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = P.tp + '_reponses_' + state.nom.trim().replace(/[^A-Za-z0-9À-ÿ]+/g, '_') + '.md';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      msg.style.color = 'var(--success-text)'; msg.textContent = 'Copie téléchargée sur votre ordinateur.';
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function(){
+    if(!confirm('Effacer toutes vos réponses et votre progression ? Cette action est définitive.')) return;
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    location.reload();
+  });
+
+  // Ouvrir la première section non terminée
+  var first = sections.find(function(s, i){ return !isDone(i) && unlocked(i); });
+  if(first) first.classList.add('open');
+  refresh();
+})();
+</script>
+</body>
+</html>
